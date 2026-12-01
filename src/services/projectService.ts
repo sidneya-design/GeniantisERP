@@ -202,6 +202,14 @@ export const ProjectService = {
     if (error) fail(error);
   },
 
+  /** Troca o papel de quem já está na equipe (UPDATE, para valer a regra de promoção do externo) */
+  async updateMemberLevel(projectId: string, userId: string, level: number): Promise<void> {
+    const { data, error } = await supabase.from('project_members')
+      .update({ level }).eq('project_id', projectId).eq('user_id', userId).select('level');
+    if (error) fail(error);
+    if (!data?.length) throw new Error('Não foi possível alterar o papel (sem permissão ou a pessoa saiu da equipe).');
+  },
+
   async removeMember(projectId: string, userId: string): Promise<void> {
     const { error } = await supabase.from('project_members').delete().eq('project_id', projectId).eq('user_id', userId);
     if (error) fail(error);

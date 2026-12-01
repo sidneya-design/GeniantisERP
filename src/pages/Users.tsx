@@ -647,7 +647,7 @@ export const Users: React.FC = () => {
                       )}
                     </label>
                     {projectsLevel >= 1 && form.role === 'externo' && (
-                      <p className="pl-6 text-xs text-slate-600">Só visualiza: entra nos projetos como Leitor, sem criar, editar ou ser responsável.</p>
+                      <p className="pl-6 text-xs text-slate-600">Entra nos projetos como Leitor. Em cada projeto, o Gerente pode liberar para Membro ou Editor. Não cria projetos.</p>
                     )}
                     {projectsLevel >= 1 && form.role !== 'externo' && (
                       <div className="flex flex-wrap gap-4 pl-6 text-sm text-slate-700">

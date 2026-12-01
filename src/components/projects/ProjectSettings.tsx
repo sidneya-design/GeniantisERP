@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, BellRing, Info, Layers, Plus, Save, Shield, Tags, Trash2, Users, UsersRound } from 'lucide-react';
+import { AlertCircle, BellRing, ChevronDown, Info, Layers, Plus, Save, Search, Shield, Tags, Trash2, Users, UsersRound } from 'lucide-react';
 import { ProjectService } from '../../services/projectService';
 import { colorHex, PRESET_COLORS } from '../../services/agendaService';
 import { PROJECT_LEVEL_HINT, PROJECT_LEVEL_LABEL, ProjectInput, ProjectMember, ProjectUser } from '../../types/project';
@@ -66,11 +66,27 @@ export const ProjectSettings: React.FC<{
     setMembers(await ProjectService.members(project.id));
   }, 'Adicionados à equipe como Membro.');
 
+  // Lista da equipe: busca e filtro por papel (equipes grandes)
+  const [memberTerm, setMemberTerm] = useState('');
+  const [memberFilter, setMemberFilter] = useState<'todos' | 'externos' | 1 | 2 | 3 | 4>('todos');
+  const [showRoles, setShowRoles] = useState(false);
+  const levelCount = (l: number) => members.filter((m) => m.level === l).length;
+  const shownMembers = members.filter((m) => {
+    if (memberFilter === 'externos' ? !m.is_external : memberFilter !== 'todos' && m.level !== memberFilter) return false;
+    const t = memberTerm.trim().toLowerCase();
+    return !t || m.full_name.toLowerCase().includes(t) || m.email.toLowerCase().includes(t);
+  });
+
   const addMember = () => run(async () => {
     if (!newUser) return;
     await ProjectService.setMember(project.id, newUser, newLevel);
-    setMembers(await ProjectService.members(project.id));
+    const list = await ProjectService.members(project.id);
+    setMembers(list);
     setNewUser('');
+    // Externo sempre entra como Leitor (regra do banco); o Gerente promove depois, se quiser
+    if (newLevel > 1 && list.find((x) => x.user_id === newUser)?.is_external) {
+      throw new Error('Pessoa externa entrou como Leitor. Se ela puder alterar este projeto, mude o papel para Membro ou Editor na lista acima.');
+    }
   }, 'Pessoa adicionada à equipe.');
 
   const assignedCount = (employeeId: string | null) => !employeeId ? 0
@@ -89,7 +105,7 @@ export const ProjectSettings: React.FC<{
   };
 
   const doChangeLevel = (m: ProjectMember, lvl: number) => run(async () => {
-    await ProjectService.setMember(project.id, m.user_id, lvl);
+    await ProjectService.updateMemberLevel(project.id, m.user_id, lvl);
     setMembers(members.map((x) => (x.user_id === m.user_id ? { ...x, level: lvl as ProjectMember['level'] } : x)));
   }, 'Permissão alterada.');
 
@@ -205,21 +221,56 @@ export const ProjectSettings: React.FC<{
       {ok && <p className="text-sm text-emerald-700">{ok}</p>}
 
       <Section icon={Users} title="Equipe do projeto e permissões" hint="Só quem está nesta lista vê o projeto. A pessoa também precisa abrir o módulo Projetos (Usuários › Módulos) — o perfil Funcionário já vem com ele.">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
-          {LEVELS.map((l) => (
-            <div key={l} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><strong className="text-slate-800">{PROJECT_LEVEL_LABEL[l]}</strong><p className="text-slate-500">{PROJECT_LEVEL_HINT[l]}</p></div>
-          ))}
-        </div>
-        <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+        <button type="button" onClick={() => setShowRoles((v) => !v)} className="text-xs text-blue-600 hover:underline inline-flex items-center gap-1" aria-expanded={showRoles}>
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showRoles ? 'rotate-180' : ''}`} /> O que cada papel pode fazer
+        </button>
+        {showRoles && (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+            {LEVELS.map((l) => (
+              <div key={l} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"><strong className="text-slate-800">{PROJECT_LEVEL_LABEL[l]}</strong><p className="text-slate-500">{PROJECT_LEVEL_HINT[l]}</p></div>
+            ))}
+            <div className="sm:col-span-2 lg:col-span-4 rounded-lg border border-orange-200 bg-orange-50/60 px-3 py-2 text-orange-800">
+              <strong>Externo (terceiros):</strong> entra como Leitor; o Gerente pode liberar até Editor neste projeto. Nunca Gerente.
+            </div>
+          </div>
+        )}
+
+        {members.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input className={`${inputClass} pl-8 py-1.5`} value={memberTerm} onChange={(e) => setMemberTerm(e.target.value)} placeholder="Buscar na equipe…" aria-label="Buscar na equipe" />
+            </div>
+            <div className="flex flex-wrap gap-1 text-xs">
+              {([['todos', `Todos ${members.length}`], ...LEVELS.filter((l) => levelCount(l) > 0).map((l) => [l, `${PROJECT_LEVEL_LABEL[l]} ${levelCount(l)}`]),
+                ...(members.some((m) => m.is_external) ? [['externos', `Externos ${members.filter((m) => m.is_external).length}`]] : [])] as [typeof memberFilter, string][]).map(([k, label]) => (
+                <button key={String(k)} type="button" onClick={() => setMemberFilter(k)} aria-pressed={memberFilter === k}
+                  className={`px-2.5 py-1 rounded-full border ${memberFilter === k ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="scroll-roomy divide-y divide-slate-100 border border-slate-200 rounded-lg max-h-[360px] overflow-y-auto">
           {members.length === 0 && <p className="px-3 py-3 text-sm text-slate-500">Ninguém na equipe ainda.</p>}
-          {members.map((m) => (
-            <div key={m.user_id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+          {members.length > 0 && shownMembers.length === 0 && <p className="px-3 py-3 text-sm text-slate-500">Ninguém com esse filtro.</p>}
+          {shownMembers.map((m) => (
+            <div key={m.user_id} className="flex flex-wrap items-center gap-2 px-3 py-1.5">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-slate-800 truncate">{m.full_name}</p>
+                <p className="text-sm font-medium text-slate-800 truncate flex items-center gap-1.5">
+                  <span className="truncate">{m.full_name}</span>
+                  {m.is_external && (
+                    <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200" title="Terceiro: começa como Leitor e pode ir no máximo até Editor">
+                      Externo
+                    </span>
+                  )}
+                </p>
                 <p className="text-xs text-slate-500 truncate">{m.email}{!m.employee_id && ' · sem cadastro de funcionário ligado'}</p>
               </div>
               <select className={`${selectClass}`} value={m.level} disabled={!canManage} onChange={(e) => changeLevel(m, Number(e.target.value))}>
-                {LEVELS.map((l) => <option key={l} value={l}>{PROJECT_LEVEL_LABEL[l]}</option>)}
+                {LEVELS.filter((l) => !m.is_external || l <= 3).map((l) => <option key={l} value={l}>{PROJECT_LEVEL_LABEL[l]}</option>)}
               </select>
               {canManage && <button className={`${btnIcon} hover:text-rose-600`} onClick={() => removeMember(m)} title="Tirar da equipe"><Trash2 className="w-4 h-4" /></button>}
             </div>

@@ -757,7 +757,7 @@ export const Employees: React.FC = () => {
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600"
                     />
                     <span className="text-[11px] text-slate-500 mt-0.5 block">
-                      Para acessar o ERP, crie o usuário com o perfil Projetos (externo): só visualiza os projetos.
+                      Para acessar o ERP, crie o usuário com o perfil Projetos (externo): entra como Leitor e o Gerente do projeto decide se pode alterar.
                     </span>
                   </div>
                 )}

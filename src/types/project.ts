@@ -116,6 +116,8 @@ export interface ProjectMember {
   email: string;
   employee_id: string | null;
   level: Exclude<ProjectLevel, 0>;
+  /** Perfil externo (terceiro): entra como Leitor e vai no máximo até Editor */
+  is_external?: boolean;
 }
 
 export interface ProjectUser {

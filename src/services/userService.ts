@@ -9,7 +9,7 @@ export const ROLE_INFO: Record<UserRole, { label: string; description: string; c
   rh: { label: 'RH', description: 'Visão Geral, Funcionários e Aniversariantes', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
   financeiro: { label: 'Financeiro', description: 'Assinaturas e consulta de ativos e domínios', color: 'bg-amber-100 text-amber-800 border-amber-200' },
   consulta: { label: 'Consulta', description: 'Somente leitura, sem editar nada', color: 'bg-slate-100 text-slate-700 border-slate-200' },
-  externo: { label: 'Projetos (externo)', description: 'Terceiros: só visualizam os projetos em que forem incluídos (sem editar, sem ponto, sem outros módulos)', color: 'bg-orange-100 text-orange-800 border-orange-200' },
+  externo: { label: 'Projetos (externo)', description: 'Terceiros: entram nos projetos como Leitor; o Gerente de cada projeto decide se podem alterar (sem ponto e sem outros módulos)', color: 'bg-orange-100 text-orange-800 border-orange-200' },
   funcionario: { label: 'Funcionário', description: 'Bate o próprio ponto, pede ajustes, folgas e férias e abre os projetos em que for incluído', color: 'bg-teal-100 text-teal-800 border-teal-200' },
 };
 
