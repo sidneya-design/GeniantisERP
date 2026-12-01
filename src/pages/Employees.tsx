@@ -41,6 +41,7 @@ export const Employees: React.FC = () => {
   // Licença de uso de imagem por funcionário (null = tabela ainda não criada)
   const [imageTerms, setImageTerms] = useState<Map<string, ImageTerm> | null>(null);
   const [filterImage, setFilterImage] = useState<'todos' | ImageTermStatus>('todos');
+  const [filterLink, setFilterLink] = useState<'todos' | 'funcionarios' | 'terceiros'>('todos');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
@@ -71,6 +72,8 @@ export const Employees: React.FC = () => {
     termination_date: '',
     restricted_notes: '',
     photo_url: '',
+    is_third_party: false,
+    third_party_company: '',
   });
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -147,6 +150,8 @@ export const Employees: React.FC = () => {
         termination_date: '',
         restricted_notes: '',
         photo_url: '',
+        is_third_party: false,
+        third_party_company: '',
       });
       choosePhoto(null);
     } catch (error: any) {
@@ -178,6 +183,8 @@ export const Employees: React.FC = () => {
       termination_date: employee.termination_date || '',
       restricted_notes: employee.restricted_notes || '',
       photo_url: employee.photo_url || '',
+      is_third_party: !!employee.is_third_party,
+      third_party_company: employee.third_party_company || '',
     });
     choosePhoto(null);
     setPhotoPreview(employee.photo_url || null);
@@ -209,13 +216,15 @@ export const Employees: React.FC = () => {
       termination_date: '',
       restricted_notes: '',
       photo_url: '',
+      is_third_party: false,
+      third_party_company: '',
     });
     choosePhoto(null);
     setIsModalOpen(true);
   };
 
   const handleExportCSV = () => {
-    const headers = ['Matrícula', 'Nome Completo', 'E-mail', 'Departamento', 'Cargo', 'Unidade', 'Aniversário', 'Situação'];
+    const headers = ['Matrícula', 'Nome Completo', 'E-mail', 'Departamento', 'Cargo', 'Unidade', 'Aniversário', 'Situação', 'Vínculo', 'Empresa do terceiro'];
     const rows = employees.map(e => [
       e.registration_number || '',
       `"${e.full_name}"`,
@@ -224,7 +233,10 @@ export const Employees: React.FC = () => {
       `"${e.role_title}"`,
       `"${e.unit}"`,
       e.birth_date ? new Date(e.birth_date).toLocaleDateString('pt-BR') : '',
-      e.status
+      e.status,
+      e.is_third_party ? 'Terceiro' : 'Funcionário',
+      // Evita que o Excel trate o texto como fórmula (=, +, -, @)
+      `"${(e.third_party_company || '').replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`
     ]);
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     const encodedUri = encodeURI(csvContent);
@@ -250,7 +262,8 @@ export const Employees: React.FC = () => {
       emp.role_title.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesDept = filterDept === 'todos' || emp.department === filterDept;
     const matchesImage = filterImage === 'todos' || imageStatus(emp.id) === filterImage;
-    return matchesSearch && matchesDept && matchesImage;
+    const matchesLink = filterLink === 'todos' || (filterLink === 'terceiros' ? !!emp.is_third_party : !emp.is_third_party);
+    return matchesSearch && matchesDept && matchesImage && matchesLink;
   });
 
   return (
@@ -352,6 +365,16 @@ export const Employees: React.FC = () => {
             <option value="Serviços Gerais">Serviços Gerais</option>
             <option value="Administrativo">Administrativo</option>
           </select>
+          <select
+            value={filterLink}
+            onChange={(e) => setFilterLink(e.target.value as typeof filterLink)}
+            className="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-blue-600"
+            title="Vínculo"
+          >
+            <option value="todos">Vínculo: todos</option>
+            <option value="funcionarios">Só funcionários</option>
+            <option value="terceiros">Só terceiros</option>
+          </select>
           {imageTerms && (
             <select
               value={filterImage}
@@ -392,8 +415,13 @@ export const Employees: React.FC = () => {
                     <div className="flex items-center space-x-3">
                       <Avatar src={emp.photo_url} name={emp.full_name} email={emp.email} size={36} />
                       <div>
-                        <span className="font-semibold text-slate-800 block">
+                        <span className="font-semibold text-slate-800 flex items-center gap-1.5 flex-wrap">
                           {emp.full_name}
+                          {emp.is_third_party && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200" title={emp.third_party_company ? `Terceiro · ${emp.third_party_company}` : 'Terceiro'}>
+                              Terceiro{emp.third_party_company ? ` · ${emp.third_party_company}` : ''}
+                            </span>
+                          )}
                         </span>
                         <span className="text-xs text-slate-500">{emp.email}</span>
                       </div>
@@ -651,6 +679,39 @@ export const Employees: React.FC = () => {
                     <option value="Administrativo">Administrativo</option>
                   </select>
                 </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Vínculo
+                  </label>
+                  <select
+                    value={formData.is_third_party ? 'terceiro' : 'funcionario'}
+                    onChange={(e) => setFormData({ ...formData, is_third_party: e.target.value === 'terceiro' })}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-600"
+                  >
+                    <option value="funcionario">Funcionário da organização</option>
+                    <option value="terceiro">Terceiro (prestador ou parceiro)</option>
+                  </select>
+                </div>
+
+                {formData.is_third_party && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Empresa do terceiro
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={150}
+                      placeholder="Ex.: FGV-EAESP, SEDUC-SP"
+                      value={formData.third_party_company}
+                      onChange={(e) => setFormData({ ...formData, third_party_company: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600"
+                    />
+                    <span className="text-[11px] text-slate-500 mt-0.5 block">
+                      Para acessar o ERP, crie o usuário com o perfil Projetos (externo): só visualiza os projetos.
+                    </span>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">

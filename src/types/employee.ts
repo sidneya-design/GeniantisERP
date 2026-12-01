@@ -20,6 +20,10 @@ export interface Employee {
   termination_date?: string | null;
   birth_date?: string; // Data de nascimento / Aniversário (YYYY-MM-DD)
   status: EmployeeStatus;
+  /** Terceiro (prestador/parceiro de fora da organização) */
+  is_third_party?: boolean;
+  /** Empresa ou organização do terceiro */
+  third_party_company?: string;
   photo_url?: string;
   restricted_notes?: string;
   created_at: string;

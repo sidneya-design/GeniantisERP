@@ -194,7 +194,9 @@ export const Users: React.FC = () => {
   const pickEmployee = (e: Employee) => {
     setPickedEmployeeId(e.id);
     setEmployeeQuery(e.preferential_name || e.full_name);
-    setForm((f) => ({ ...f, full_name: e.full_name, email: e.email }));
+    // Terceiro: já sugere o perfil Projetos (externo), que só visualiza os projetos
+    setForm((f) => ({ ...f, full_name: e.full_name, email: e.email, ...(e.is_third_party ? { role: 'externo' as UserRole } : {}) }));
+    if (e.is_third_party) setProjectsLevel(Math.min(roleDefaultLevel('externo', 'projects'), 2) as PermissionLevel);
     // Reaproveita a foto do cadastro de funcionários, se houver
     if (e.photo_url && !photoFile) setPhotoPreview(e.photo_url);
   };
