@@ -153,10 +153,32 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     logs: { canView: false, canEdit: false, canDelete: false },
     settings: { canView: false, canEdit: false, canDelete: false },
   },
+  // Terceiros: só os projetos em que forem incluídos
+  externo: {
+    overview: { canView: false, canEdit: false, canDelete: false },
+    employees: { canView: false, canEdit: false, canDelete: false },
+    assets: { canView: false, canEdit: false, canDelete: false },
+    movements: { canView: false, canEdit: false, canDelete: false },
+    maintenance: { canView: false, canEdit: false, canDelete: false },
+    subscriptions: { canView: false, canEdit: false, canDelete: false },
+    suppliers: { canView: false, canEdit: false, canDelete: false },
+    domains: { canView: false, canEdit: false, canDelete: false },
+    birthdays: { canView: false, canEdit: false, canDelete: false },
+    banners: { canView: false, canEdit: false, canDelete: false },
+    communications: { canView: false, canEdit: false, canDelete: false },
+    documents: { canView: false, canEdit: false, canDelete: false },
+    reports: { canView: false, canEdit: false, canDelete: false },
+    timesheet: { canView: false, canEdit: false, canDelete: false },
+    agenda: { canView: false, canEdit: false, canDelete: false },
+    projects: { canView: true, canEdit: false, canDelete: false },
+    finance: { canView: false, canEdit: false, canDelete: false },
+    logs: { canView: false, canEdit: false, canDelete: false },
+    settings: { canView: false, canEdit: false, canDelete: false },
+  },
 };
 
 // Perfis que podem entrar no ERP. Os demais (financeiro, consulta) são barrados no login.
-export const LOGIN_ROLES: UserRole[] = ['admin', 'adm', 'ti', 'rh', 'funcionario'];
+export const LOGIN_ROLES: UserRole[] = ['admin', 'adm', 'ti', 'rh', 'funcionario', 'externo'];
 
 export function canLogin(role: UserRole | undefined | null): boolean {
   return !!role && LOGIN_ROLES.includes(role);
@@ -170,6 +192,7 @@ export function canAccessModule(role: UserRole | undefined, module: ModuleKey): 
 export function getDefaultRouteForRole(role: UserRole | undefined): string {
   if (role === 'financeiro') return '/assinaturas';
   if (role === 'funcionario') return '/meu-ponto';
+  if (role === 'externo') return '/projetos';
   return '/';
 }
 

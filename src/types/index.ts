@@ -1,6 +1,6 @@
 // Os perfis antigos permanecem no tipo enquanto a migração do banco é aplicada
 // em todos os ambientes. O frontend novo utiliza principalmente admin, adm, ti e rh.
-export type UserRole = 'admin' | 'adm' | 'ti' | 'rh' | 'financeiro' | 'consulta' | 'funcionario';
+export type UserRole = 'admin' | 'adm' | 'ti' | 'rh' | 'financeiro' | 'consulta' | 'funcionario' | 'externo';
 
 export interface UserProfile {
   id: string;

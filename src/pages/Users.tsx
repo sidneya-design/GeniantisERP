@@ -9,7 +9,7 @@ import { Employee } from '../types/employee';
 import { ModuleAccessModal } from '../components/settings/ModuleAccessModal';
 import { AccessMatrix } from '../components/settings/AccessMatrix';
 import { ModulePermissionService } from '../services/modulePermissionService';
-import { ModuleOverrides } from '../lib/permissions';
+import { ModuleOverrides, PermissionLevel, roleDefaultLevel } from '../lib/permissions';
 
 type Feedback = { type: 'success' | 'error'; text: string } | null;
 
@@ -26,6 +26,8 @@ export const Users: React.FC = () => {
 
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ full_name: '', email: '', role: 'rh' as UserRole, password: '' });
+  // Módulo Projetos já na criação (0 sem acesso, 1 abrir, 2 criar); começa no padrão do perfil
+  const [projectsLevel, setProjectsLevel] = useState<PermissionLevel>(() => Math.min(roleDefaultLevel('rh', 'projects'), 2) as PermissionLevel);
   const [creating, setCreating] = useState(false);
   const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -85,7 +87,7 @@ export const Users: React.FC = () => {
       flash({ type: 'error', text: 'É preciso manter pelo menos um administrador ativo.' });
       return;
     }
-    if (changes.role === 'funcionario' && !user.employee_id) {
+    if ((changes.role === 'funcionario' || changes.role === 'externo') && !user.employee_id) {
       flash({ type: 'error', text: 'O perfil Funcionário precisa estar ligado a um cadastro de funcionário (mesmo e-mail). Crie o usuário a partir do cadastro.' });
       return;
     }
@@ -107,6 +109,7 @@ export const Users: React.FC = () => {
 
   const openCreate = () => {
     setForm({ full_name: '', email: '', role: 'adm', password: generatePassword() });
+    setProjectsLevel(Math.min(roleDefaultLevel('adm', 'projects'), 2) as PermissionLevel);
     setCreatedCredentials(null);
     setEmployeeQuery('');
     setPickedEmployeeId(null);
@@ -141,8 +144,8 @@ export const Users: React.FC = () => {
     const emailChanged = email !== (editTarget.email || '').toLowerCase();
     const employeeId = editForm.employee_id || null;
     const employeeChanged = employeeId !== (editTarget.employee_id || null);
-    if (editTarget.role === 'funcionario' && !employeeId) {
-      return flash({ type: 'error', text: 'O perfil Funcionário precisa de um cadastro de funcionário ligado.' });
+    if ((editTarget.role === 'funcionario' || editTarget.role === 'externo') && !employeeId) {
+      return flash({ type: 'error', text: `O perfil ${editTarget.role === 'externo' ? 'Projetos (externo)' : 'Funcionário'} precisa de um cadastro de funcionário ligado.` });
     }
     if (emailChanged && !window.confirm(`O login de ${name} passa a ser ${email} (a senha não muda). Confirmar?`)) return;
 
@@ -220,8 +223,8 @@ export const Users: React.FC = () => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (form.role === 'funcionario' && !pickedEmployeeId) {
-      flash({ type: 'error', text: 'Para o perfil Funcionário, busque e escolha o cadastro do funcionário no campo acima.' });
+    if ((form.role === 'funcionario' || form.role === 'externo') && !pickedEmployeeId) {
+      flash({ type: 'error', text: `Para o perfil ${form.role === 'externo' ? 'Projetos (externo)' : 'Funcionário'}, busque e escolha o cadastro no campo acima.` });
       return;
     }
     setCreating(true);
@@ -238,6 +241,15 @@ export const Users: React.FC = () => {
       setUsers((prev) => [...prev.filter((u) => u.id !== created.id), created].sort((a, b) =>
         (a.full_name || '').localeCompare(b.full_name || '')
       ));
+      // Projetos: grava o ajuste só se for diferente do padrão do perfil (o banco só aceita do Admin)
+      if (form.role !== 'admin' && projectsLevel !== Math.min(roleDefaultLevel(form.role, 'projects'), 2)) {
+        try {
+          await ModulePermissionService.save(created.id, form.role, { projects: projectsLevel });
+          setAllOverrides((prev) => ({ ...prev, [created.id]: { ...(prev[created.id] || {}), projects: projectsLevel } }));
+        } catch (err: any) {
+          flash({ type: 'error', text: `Usuário criado, mas o acesso a Projetos não foi salvo: ${err.message}` });
+        }
+      }
       setCreatedCredentials({ email: form.email.trim().toLowerCase(), password: form.password });
     } catch (err: any) {
       flash({ type: 'error', text: err.message });
@@ -606,7 +618,11 @@ export const Users: React.FC = () => {
                   <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Perfil</label>
                   <select
                     value={form.role}
-                    onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}
+                    onChange={(e) => {
+                      const role = e.target.value as UserRole;
+                      setForm({ ...form, role });
+                      setProjectsLevel(Math.min(roleDefaultLevel(role, 'projects'), 2) as PermissionLevel);
+                    }}
                     className={`${inputClass} bg-white`}
                   >
                     {ROLE_ORDER.map((r) => (
@@ -614,6 +630,40 @@ export const Users: React.FC = () => {
                     ))}
                   </select>
                 </div>
+                {form.role !== 'admin' && (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+                    <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                      <input
+                        type="checkbox"
+                        className="rounded border-slate-300"
+                        checked={projectsLevel >= 1}
+                        onChange={(e) => setProjectsLevel(e.target.checked ? 1 : 0)}
+                      />
+                      Liberar o módulo Projetos
+                      {projectsLevel !== Math.min(roleDefaultLevel(form.role, 'projects'), 2) && (
+                        <span className="text-[10px] font-semibold text-amber-700">diferente do padrão do perfil</span>
+                      )}
+                    </label>
+                    {projectsLevel >= 1 && form.role === 'externo' && (
+                      <p className="pl-6 text-xs text-slate-600">Só visualiza: entra nos projetos como Leitor, sem criar, editar ou ser responsável.</p>
+                    )}
+                    {projectsLevel >= 1 && form.role !== 'externo' && (
+                      <div className="flex flex-wrap gap-4 pl-6 text-sm text-slate-700">
+                        <label className="inline-flex items-center gap-1.5">
+                          <input type="radio" name="projects-level" checked={projectsLevel === 1} onChange={() => setProjectsLevel(1)} />
+                          Abrir <span className="text-xs text-slate-500">(vê os projetos em que for incluído)</span>
+                        </label>
+                        <label className="inline-flex items-center gap-1.5">
+                          <input type="radio" name="projects-level" checked={projectsLevel === 2} onChange={() => setProjectsLevel(2)} />
+                          Criar <span className="text-xs text-slate-500">(também cria projetos)</span>
+                        </label>
+                      </div>
+                    )}
+                    <p className="text-[11px] text-slate-500 pl-6">
+                      O acesso a cada projeto é dado na equipe do projeto. Os outros módulos seguem o perfil e podem ser liberados depois em <strong>Módulos</strong>.
+                    </p>
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Senha inicial</label>
                   <div className="flex gap-2">

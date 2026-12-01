@@ -77,7 +77,8 @@ export const ModuleAccessModal: React.FC<{
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {MODULE_CATALOG.map((m) => {
               const level = levels[m.key];
-              const max = m.maxLevel ?? 3;
+              // Perfil externo só visualiza os projetos (o banco também barra outros acessos)
+              const max = user.role === 'externo' ? (m.key === 'projects' ? 1 : 0) : (m.maxLevel ?? 3);
               const cap = (n: number) => Math.min(n, max);
               const options = LEVELS.filter((l) => l <= max);
               const isDefault = cap(level) === cap(defaults[m.key]);

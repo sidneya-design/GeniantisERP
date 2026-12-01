@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 
@@ -30,6 +30,14 @@ import { Timesheet } from './pages/Timesheet';
 import { Agenda } from './pages/Agenda';
 import { Projects } from './pages/Projects';
 import { ProjectDetail } from './pages/ProjectDetail';
+
+
+/** Meu Ponto: o perfil externo (terceiros) não usa o controle de ponto */
+const OwnTimesheetRoute: React.FC = () => {
+  const { profile } = useAuth();
+  if (profile?.role === 'externo') return <Navigate to="/projetos" replace />;
+  return <MyTimesheet />;
+};
 
 export const App: React.FC = () => {
   return (
@@ -185,7 +193,7 @@ export const App: React.FC = () => {
             <Route path="perfil" element={<MyProfile />} />
 
             {/* Ponto do próprio usuário (qualquer perfil ligado a um cadastro de funcionário) */}
-            <Route path="meu-ponto" element={<MyTimesheet />} />
+            <Route path="meu-ponto" element={<OwnTimesheetRoute />} />
 
             {/* Controle de Ponto: módulo timesheet ou responsável por departamento (a página confere) */}
             <Route path="ponto" element={<Timesheet />} />

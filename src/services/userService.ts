@@ -9,11 +9,12 @@ export const ROLE_INFO: Record<UserRole, { label: string; description: string; c
   rh: { label: 'RH', description: 'Visão Geral, Funcionários e Aniversariantes', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
   financeiro: { label: 'Financeiro', description: 'Assinaturas e consulta de ativos e domínios', color: 'bg-amber-100 text-amber-800 border-amber-200' },
   consulta: { label: 'Consulta', description: 'Somente leitura, sem editar nada', color: 'bg-slate-100 text-slate-700 border-slate-200' },
-  funcionario: { label: 'Funcionário', description: 'Só bate o próprio ponto e pede ajustes, folgas e férias', color: 'bg-teal-100 text-teal-800 border-teal-200' },
+  externo: { label: 'Projetos (externo)', description: 'Terceiros: só visualizam os projetos em que forem incluídos (sem editar, sem ponto, sem outros módulos)', color: 'bg-orange-100 text-orange-800 border-orange-200' },
+  funcionario: { label: 'Funcionário', description: 'Bate o próprio ponto, pede ajustes, folgas e férias e abre os projetos em que for incluído', color: 'bg-teal-100 text-teal-800 border-teal-200' },
 };
 
 // Perfis que podem ser atribuídos (os únicos que conseguem entrar no ERP)
-export const ROLE_ORDER: UserRole[] = ['admin', 'adm', 'ti', 'rh', 'funcionario'];
+export const ROLE_ORDER: UserRole[] = ['admin', 'adm', 'ti', 'rh', 'funcionario', 'externo'];
 
 async function callAdminFunction(body: Record<string, unknown>) {
   const { data } = await supabase.auth.getSession();

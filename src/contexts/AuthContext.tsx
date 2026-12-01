@@ -61,7 +61,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const syncParabensflowSSO = (email: string, role: UserRole) => {
     // Funcionário não tem acesso ao painel de aniversariantes
-    if (role === 'funcionario') return;
+    if (role === 'funcionario' || role === 'externo') return;
     if (!isSupabaseConfigured) {
       // Modo demo: sem Supabase não há como validar no servidor; o painel usa a prévia local.
       const pfRole = role === 'admin' ? 'admin' : role === 'adm' || role === 'rh' ? 'editor' : 'viewer';
@@ -110,7 +110,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     if (!isSupabaseConfigured) {
       const rawRole = localStorage.getItem('geniantis_dev_role') || 'admin';
-      const validRoles: UserRole[] = ['admin', 'adm', 'ti', 'rh', 'financeiro', 'consulta', 'funcionario'];
+      const validRoles: UserRole[] = ['admin', 'adm', 'ti', 'rh', 'financeiro', 'consulta', 'funcionario', 'externo'];
       const savedRole: UserRole = validRoles.includes(rawRole as UserRole) ? (rawRole as UserRole) : 'admin';
       const email = `${savedRole}@exemplo.com`;
       setUser({ id: 'demo-user-id', email });

@@ -9,7 +9,7 @@ const headers = {
   'Content-Type': 'application/json'
 };
 
-const ROLES_VALIDOS = ['admin', 'adm', 'ti', 'rh', 'funcionario'];
+const ROLES_VALIDOS = ['admin', 'adm', 'ti', 'rh', 'funcionario', 'externo'];
 
 function resposta(statusCode, body) {
   return { statusCode, headers, body: JSON.stringify(body) };
@@ -92,6 +92,10 @@ async function criarUsuario(dados, cfg, admin) {
   // O perfil Funcionário bate o ponto do cadastro ligado a ele
   if (role === 'funcionario' && !employeeId) {
     return resposta(400, { error: 'Para o perfil Funcionário, escolha o cadastro do funcionário.' });
+  }
+  // O perfil externo (terceiros) também vem do cadastro: é por ele que vira responsável nos projetos
+  if (role === 'externo' && !employeeId) {
+    return resposta(400, { error: 'Para o perfil Projetos (externo), escolha o cadastro da pessoa em Funcionários.' });
   }
 
   const h = headersServico(cfg.serviceKey);

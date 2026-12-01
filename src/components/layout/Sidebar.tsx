@@ -55,7 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed: collapsedProp, onTo
 
   const navItems: NavItem[] = [
     { name: 'Visão Geral', path: '/', icon: LayoutDashboard, moduleKey: 'overview' },
-    { name: 'Meu Ponto', path: '/meu-ponto', icon: Fingerprint, visible: !!profile?.employee_id },
+    { name: 'Meu Ponto', path: '/meu-ponto', icon: Fingerprint, visible: !!profile?.employee_id && profile?.role !== 'externo' },
     { name: 'Funcionários', path: '/funcionarios', icon: Users, moduleKey: 'employees' },
     { name: 'Ativos de TI', path: '/ativos', icon: Laptop, moduleKey: 'assets' },
     { name: 'Entregas & Devoluções', path: '/movimentacoes', icon: ArrowLeftRight, moduleKey: 'movements' },
