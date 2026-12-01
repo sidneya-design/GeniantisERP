@@ -234,7 +234,11 @@ export const ProjectService = {
   },
 
   async saveTeam(t: Partial<ProjectTeam> & { project_id: string; name: string }): Promise<ProjectTeam> {
-    const payload = { project_id: t.project_id, name: t.name.trim(), position: t.position ?? 0 };
+    const payload = {
+      project_id: t.project_id, name: t.name.trim(), position: t.position ?? 0,
+      // Só envia o responsável quando ele vem junto (antes da migration 063 a coluna não existe)
+      ...('leader_employee_id' in t ? { leader_employee_id: t.leader_employee_id || null } : {}),
+    };
     const q = t.id ? supabase.from('project_teams').update(payload).eq('id', t.id) : supabase.from('project_teams').insert(payload);
     const { data, error } = await q.select().single();
     if (error) fail(error);

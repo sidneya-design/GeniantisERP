@@ -150,6 +150,16 @@ export const ProjectSettings: React.FC<{
     const t = await ProjectService.saveTeam({ ...cur, name });
     update({ teams: teams.map((x) => (x.id === id ? t : x)) });
   });
+  // Responsável pela equipe: quem está na equipe do projeto como Membro ou acima (com cadastro de funcionário)
+  const leaderOptions = useMemo(
+    () => data.members.filter((m) => m.level >= 2 && m.employee_id).sort((a, b) => a.full_name.localeCompare(b.full_name)),
+    [data.members],
+  );
+  const setTeamLeader = (id: string, leader: string) => run(async () => {
+    const cur = teams.find((t) => t.id === id)!;
+    const t = await ProjectService.saveTeam({ ...cur, leader_employee_id: leader || null });
+    update({ teams: teams.map((x) => (x.id === id ? t : x)) });
+  });
   const removeTeam = async (id: string) => {
     const n = tasks.filter((t) => t.team_ids.includes(id)).length;
     if (!(await confirm({ title: 'Excluir equipe?', message: n ? `Ela sai de ${n} tarefa(s).` : undefined, confirmLabel: 'Excluir', tone: 'rose' }))) return;
@@ -269,11 +279,25 @@ export const ProjectSettings: React.FC<{
           </div>
         </Section>
 
-        <Section icon={UsersRound} title="Equipes responsáveis" hint="Grupos que aparecem como responsáveis no cronograma (ex.: Equipe Matemática, Equipe da SEDUC-SP).">
+        <Section icon={UsersRound} title="Equipes responsáveis" hint="Grupos que aparecem como responsáveis no cronograma (ex.: Equipe Matemática, Equipe da SEDUC-SP). O responsável pela equipe recebe os alertas de prazo das atividades dela.">
           <div className="space-y-2">
             {teams.map((t) => (
-              <div key={t.id} className="flex items-center gap-2">
-                <input className={inputClass} defaultValue={t.name} disabled={!canEditAll} onBlur={(e) => renameTeam(t.id, e.target.value)} />
+              <div key={t.id} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <input className={inputClass} defaultValue={t.name} disabled={!canEditAll} onBlur={(e) => renameTeam(t.id, e.target.value)} aria-label="Nome da equipe" />
+                <select
+                  className={`${selectClass} sm:w-56 sm:max-w-none`}
+                  value={t.leader_employee_id || ''}
+                  disabled={!canEditAll}
+                  onChange={(e) => setTeamLeader(t.id, e.target.value)}
+                  aria-label={`Responsável pela ${t.name}`}
+                  title="Responsável pela equipe"
+                >
+                  <option value="">Sem responsável</option>
+                  {leaderOptions.map((m) => <option key={m.user_id} value={m.employee_id!}>{m.full_name}</option>)}
+                  {t.leader_employee_id && !leaderOptions.some((m) => m.employee_id === t.leader_employee_id) && (
+                    <option value={t.leader_employee_id}>(fora da equipe do projeto)</option>
+                  )}
+                </select>
                 <span className="text-xs text-slate-400 w-14 text-right">{tasks.filter((x) => x.team_ids.includes(t.id)).length} tar.</span>
                 {canEditAll && <button className={`${btnIcon} hover:text-rose-600`} onClick={() => removeTeam(t.id)}><Trash2 className="w-4 h-4" /></button>}
               </div>

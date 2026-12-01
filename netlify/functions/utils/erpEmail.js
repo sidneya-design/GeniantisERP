@@ -1067,7 +1067,7 @@ async function processarAlertasProjetos() {
       avisos.push({ titulo, corpo, link });
 
       const item = (i) =>
-        `<li style="margin:2px 0"><strong>${escapar(i.task_name)}</strong> — ${i.kind === 'atrasada' ? '<span style="color:#b91c1c">venceu em ' : 'vence em '}${escapar(dataBR(i.end_date))}${i.kind === 'atrasada' ? '</span>' : ''}${i.role === 'gerente' ? ' <span style="color:#64748b">(como gerente)</span>' : ''}</li>`;
+        `<li style="margin:2px 0"><strong>${escapar(i.task_name)}</strong> — ${i.kind === 'atrasada' ? '<span style="color:#b91c1c">venceu em ' : 'vence em '}${escapar(dataBR(i.end_date))}${i.kind === 'atrasada' ? '</span>' : ''}${i.role === 'gerente' ? ' <span style="color:#64748b">(como gerente)</span>' : i.role === 'lider' ? ' <span style="color:#64748b">(equipe sob sua responsabilidade)</span>' : ''}</li>`;
       blocos.push(
         `<h3 style="margin:18px 0 6px;font-size:15px">${escapar(proj.nome)}</h3>` +
         (atrasadas.length ? `<p style="margin:4px 0;color:#b91c1c"><strong>Atrasadas</strong></p><ul style="margin:0;padding-left:18px">${atrasadas.map(item).join('')}</ul>` : '') +

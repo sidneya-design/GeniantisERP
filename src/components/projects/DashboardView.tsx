@@ -167,13 +167,15 @@ export const DashboardView: React.FC<{ data: ProjectData }> = ({ data }) => {
 
   const teamStats = useMemo(() => teams.map((t) => {
     const mine = items.filter((i) => i.row.task.team_ids.includes(t.id));
+    const leader = t.leader_employee_id ? peopleById.get(t.leader_employee_id) : undefined;
     return {
       id: t.id,
       name: t.name,
+      leader: leader ? shortName(leader) : null,
       open: mine.filter((i) => i.status !== 'concluido').length,
       late: mine.filter((i) => i.status === 'atrasado').length,
     };
-  }).sort((a, b) => b.late - a.late || b.open - a.open), [teams, items]);
+  }).sort((a, b) => b.late - a.late || b.open - a.open), [teams, items, peopleById]);
 
   const managers = members.filter((m) => m.level === 4);
   const editors = members.filter((m) => m.level === 3);
@@ -361,7 +363,10 @@ export const DashboardView: React.FC<{ data: ProjectData }> = ({ data }) => {
               <li key={t.id}>
                 <button type="button" onClick={() => toggle({ kind: 'team', id: t.id })}
                   className={`w-full flex items-center justify-between gap-2 py-1.5 px-1 rounded text-sm text-left hover:bg-slate-50 ${isOn({ kind: 'team', id: t.id }) ? 'bg-blue-50 text-blue-800' : 'text-slate-700'}`}>
-                  <span className="truncate">{t.name}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate">{t.name}</span>
+                    {t.leader && <span className="block text-[11px] text-slate-500 truncate">Resp.: {t.leader}</span>}
+                  </span>
                   <span className="text-xs text-slate-500 whitespace-nowrap">{t.open} em aberto{t.late ? <strong className="text-rose-600"> · {t.late} atrasada{t.late === 1 ? '' : 's'}</strong> : ''}</span>
                 </button>
               </li>

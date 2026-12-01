@@ -147,6 +147,8 @@ export interface ProjectTeam {
   project_id: string;
   name: string;
   position: number;
+  /** Funcionário responsável pela equipe (recebe os alertas de prazo das atividades dela) */
+  leader_employee_id?: string | null;
 }
 
 export interface ProjectTask {
