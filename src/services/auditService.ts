@@ -47,6 +47,18 @@ export const ENTITY_LABEL: Record<string, string> = {
   communications: 'Comunicados',
   email_settings: 'Configurações de e-mail',
   agenda_events: 'Agenda',
+  // Projetos
+  projects: 'Projetos',
+  project_members: 'Projetos · equipe do projeto',
+  project_tasks: 'Projetos · tarefas',
+  project_phases: 'Projetos · fases',
+  project_teams: 'Projetos · equipes responsáveis',
+  project_team_members: 'Projetos · integrantes das equipes',
+  project_task_assignees: 'Projetos · responsáveis das tarefas',
+  project_task_teams: 'Projetos · equipes das tarefas',
+  project_task_links: 'Projetos · dependências',
+  project_weekly_items: 'Projetos · atividades semanais',
+  project_weekly_assignees: 'Projetos · responsáveis das semanais',
 };
 
 export const ACTION_LABEL: Record<string, { label: string; cls: string }> = {
@@ -68,6 +80,10 @@ export const FIELD_LABEL: Record<string, string> = {
   full_name: 'Nome', preferential_name: 'Nome preferencial', email: 'E-mail', role: 'Perfil', is_active: 'Ativo',
   status: 'Situação', department_name: 'Departamento', unit_name: 'Unidade', role_title: 'Cargo', birth_date: 'Nascimento',
   admission_date: 'Admissão', termination_date: 'Desligamento', phone: 'Telefone', cpf: 'CPF',
+  // Projetos
+  progress: '% concluído', start_date: 'Início', end_date: 'Término', level: 'Papel no projeto', priority: 'Prioridade',
+  phase_id: 'Fase', parent_id: 'Tarefa-resumo', leader_employee_id: 'Responsável pela equipe', warn_days: 'Aviso de vencimento (dias)',
+  is_milestone: 'Marco', code: 'Sigla',
   patrimony: 'Patrimônio', serial_number: 'Nº de série', category: 'Categoria', brand: 'Marca', model: 'Modelo',
   condition: 'Conservação', assigned_employee_id: 'Responsável', warranty_until: 'Garantia', purchase_cost: 'Custo de compra',
   issue: 'Problema', provider: 'Fornecedor', cost: 'Custo', forecast_date: 'Previsão', completed_at: 'Concluída em',
