@@ -32,12 +32,12 @@ interface Item {
 const NO_PHASE = '__sem_fase__';
 
 const WARN_KEY = (projectId: string) => `projetos.aviso.${projectId}`;
-const readWarn = (projectId: string): number => {
+const readWarn = (projectId: string, fallback: number): number => {
   try {
     const raw = localStorage.getItem(WARN_KEY(projectId));
     const n = Number(raw);
-    return raw !== null && Number.isInteger(n) && n >= 0 && n <= 60 ? n : 3;
-  } catch { return 3; }
+    return raw !== null && Number.isInteger(n) && n >= 0 && n <= 60 ? n : fallback;
+  } catch { return fallback; }
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -66,7 +66,7 @@ const SectionTitle: React.FC<{ children: React.ReactNode; right?: React.ReactNod
 
 export const DashboardView: React.FC<{ data: ProjectData }> = ({ data }) => {
   const { project, tasks, teams, members, people, phases } = data;
-  const [warnDays, setWarnDays] = useState(() => readWarn(project.id));
+  const [warnDays, setWarnDays] = useState(() => readWarn(project.id, project.warn_days ?? 3));
   const [filter, setFilter] = useState<Filter>(null);
 
   const changeWarn = (n: number) => {

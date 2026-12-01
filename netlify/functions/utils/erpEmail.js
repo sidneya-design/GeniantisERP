@@ -1009,7 +1009,106 @@ async function processarLembretesAgenda() {
   return { lembretes: novos.length, emails: enviados };
 }
 
+// ---------- Projetos: alertas de vencimento das atividades ----------
+
+/**
+ * Uma vez por dia: avisa (sino + e-mail) o responsável e os Gerentes do projeto sobre as atividades
+ * que entraram no prazo de aviso ou atrasaram. Cada aviso vai uma vez só por atividade, pessoa e prazo.
+ * Quem recebe é calculado no banco (project_deadline_alerts_due, só para o servidor).
+ */
+async function processarAlertasProjetos() {
+  const devidos = (await rest('rpc/project_deadline_alerts_due', { method: 'POST', body: {} })) || [];
+  if (!devidos.length) return { avisos: 0, emails: 0 };
+
+  // Reserva (só volta o que ainda não tinha sido avisado)
+  const reservados = (await rest('project_alerts_sent?on_conflict=task_id,user_id,kind,due_date', {
+    method: 'POST',
+    body: devidos.map((d) => ({ task_id: d.task_id, user_id: d.user_id, kind: d.kind, due_date: d.end_date })),
+    prefer: 'resolution=ignore-duplicates,return=representation',
+  })) || [];
+  const chave = (x) => `${x.task_id}|${x.user_id}|${x.kind}|${x.due_date || x.end_date}`;
+  const ok = new Set(reservados.map(chave));
+  const novos = devidos.filter((d) => ok.has(chave(d)));
+  if (!novos.length) return { avisos: 0, emails: 0 };
+
+  const ids = [...new Set(novos.map((n) => n.user_id))];
+  const perfis = (await rest(`profiles?id=in.(${ids.join(',')})&select=id,email,full_name,notify_email,is_active`)) || [];
+  const pessoas = new Map(perfis.map((p) => [p.id, p]));
+  const config = await carregarConfiguracoes();
+  const base = (process.env.URL || 'https://admgeniantis.netlify.app').replace(/\/+$/, '');
+
+  // Agrupa por pessoa › projeto
+  const porPessoa = new Map();
+  for (const n of novos) {
+    if (!porPessoa.has(n.user_id)) porPessoa.set(n.user_id, new Map());
+    const projetos = porPessoa.get(n.user_id);
+    if (!projetos.has(n.project_id)) projetos.set(n.project_id, { nome: n.project_name, itens: [] });
+    projetos.get(n.project_id).itens.push(n);
+  }
+
+  let emails = 0;
+  const logs = [];
+  for (const [userId, projetos] of porPessoa) {
+    const p = pessoas.get(userId);
+    if (!p || !p.is_active) continue;
+    const blocos = [];
+    const avisos = [];
+    for (const [projectId, proj] of projetos) {
+      const atrasadas = proj.itens.filter((i) => i.kind === 'atrasada');
+      const vencem = proj.itens.filter((i) => i.kind === 'vence');
+      const partes = [];
+      if (vencem.length) partes.push(`${vencem.length} vence${vencem.length === 1 ? '' : 'm'} em breve`);
+      if (atrasadas.length) partes.push(`${atrasadas.length} atrasada${atrasadas.length === 1 ? '' : 's'}`);
+      const titulo = `${proj.nome}: ${partes.join(' · ')}`;
+      const linhas = [...atrasadas, ...vencem]
+        .map((i) => `• ${i.task_name} (${i.kind === 'atrasada' ? 'venceu' : 'vence'} em ${dataBR(i.end_date)})`);
+      const corpo = (linhas.length > 8 ? [...linhas.slice(0, 8), `… e mais ${linhas.length - 8}`] : linhas).join('\n').slice(0, 1000);
+      const link = `/projetos/${encodeURIComponent(projectId)}`;
+      avisos.push({ titulo, corpo, link });
+
+      const item = (i) =>
+        `<li style="margin:2px 0"><strong>${escapar(i.task_name)}</strong> — ${i.kind === 'atrasada' ? '<span style="color:#b91c1c">venceu em ' : 'vence em '}${escapar(dataBR(i.end_date))}${i.kind === 'atrasada' ? '</span>' : ''}${i.role === 'gerente' ? ' <span style="color:#64748b">(como gerente)</span>' : ''}</li>`;
+      blocos.push(
+        `<h3 style="margin:18px 0 6px;font-size:15px">${escapar(proj.nome)}</h3>` +
+        (atrasadas.length ? `<p style="margin:4px 0;color:#b91c1c"><strong>Atrasadas</strong></p><ul style="margin:0;padding-left:18px">${atrasadas.map(item).join('')}</ul>` : '') +
+        (vencem.length ? `<p style="margin:8px 0 4px"><strong>Vencem em breve</strong></p><ul style="margin:0;padding-left:18px">${vencem.map(item).join('')}</ul>` : '') +
+        `<p style="margin:10px 0"><a href="${escapar(base + link)}">Abrir o projeto</a></p>`,
+      );
+    }
+
+    let status = 'nao_envia';
+    if (p.email && p.notify_email) {
+      const assunto = avisos.length === 1 ? `Prazos — ${avisos[0].titulo}` : `Prazos dos projetos: ${avisos.length} projetos com atividades para acompanhar`;
+      const html = montarHtml(
+        `<p>Olá, ${escapar(primeiroNome(p.full_name || ''))}!</p>` +
+        `<p>Estas atividades dos seus projetos estão vencendo ou já venceram:</p>${blocos.join('')}`,
+        config,
+      );
+      const envio = await enviarEmail(p.email, assunto.slice(0, 200), html, opcoesRemetente(config));
+      status = envio.success ? 'enviado' : 'falhou';
+      if (envio.success) emails += 1;
+      logs.push(linhaLog({
+        sessao: null,
+        ok: envio.success,
+        resumo: `${envio.success ? 'Alerta de prazos de projetos enviado para' : 'Falha no alerta de prazos de projetos para'} ${p.email}`,
+        detalhes: { tipo: 'alerta_projetos', email: p.email, projetos: avisos.map((a) => a.titulo), ...(envio.success ? {} : { erro: envio.error }) },
+      }));
+    }
+    await rest('notifications', {
+      method: 'POST',
+      body: avisos.map((a) => ({
+        user_id: userId, actor_id: null, kind: 'projeto_prazo', title: a.titulo.slice(0, 300), body: a.corpo, link: a.link,
+        email_status: status, emailed_at: status === 'enviado' ? new Date().toISOString() : null,
+      })),
+      prefer: 'return=minimal',
+    });
+  }
+  if (logs.length) await registrarLog(logs);
+  return { avisos: novos.length, pessoas: porPessoa.size, emails };
+}
+
 module.exports = {
+  processarAlertasProjetos,
   usuarioDaRequisicao,
   temModulo,
   enviarTeste,

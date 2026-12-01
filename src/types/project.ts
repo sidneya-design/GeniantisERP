@@ -37,6 +37,8 @@ export interface Project {
   start_date: string | null;
   end_date: string | null;
   work_areas: string[];
+  /** Dias corridos de antecedência do aviso de vencimento (padrão 3) */
+  warn_days?: number;
   created_by: string | null;
   created_at: string;
   updated_at: string;

@@ -161,6 +161,12 @@ export const ProjectService = {
     if (error) fail(error);
   },
 
+  async setWarnDays(id: string, days: number): Promise<void> {
+    const v = Math.max(0, Math.min(60, Math.round(days)));
+    const { error } = await supabase.from('projects').update({ warn_days: v }).eq('id', id);
+    if (error) fail(error);
+  },
+
   async setWorkAreas(id: string, areas: string[]): Promise<void> {
     const { error } = await supabase.from('projects').update({ work_areas: areas }).eq('id', id);
     if (error) fail(error);

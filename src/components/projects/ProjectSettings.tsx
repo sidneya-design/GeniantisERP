@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Info, Layers, Plus, Save, Shield, Tags, Trash2, Users, UsersRound } from 'lucide-react';
+import { AlertCircle, BellRing, Info, Layers, Plus, Save, Shield, Tags, Trash2, Users, UsersRound } from 'lucide-react';
 import { ProjectService } from '../../services/projectService';
 import { colorHex, PRESET_COLORS } from '../../services/agendaService';
 import { PROJECT_LEVEL_HINT, PROJECT_LEVEL_LABEL, ProjectInput, ProjectMember, ProjectUser } from '../../types/project';
@@ -159,6 +159,18 @@ export const ProjectSettings: React.FC<{
     });
   };
 
+  // ---------- Aviso de vencimento ----------
+  const [warn, setWarn] = useState(String(project.warn_days ?? 3));
+  const saveWarn = () => {
+    const n = Number(warn);
+    if (!Number.isInteger(n) || n < 0 || n > 60) { setWarn(String(project.warn_days ?? 3)); return; }
+    if (n === (project.warn_days ?? 3)) return;
+    run(async () => {
+      await ProjectService.setWarnDays(project.id, n);
+      update({ project: { ...project, warn_days: n } });
+    });
+  };
+
   // ---------- Áreas ----------
   const [areaName, setAreaName] = useState('');
   const setAreas = (areas: string[]) => run(async () => {
@@ -275,6 +287,16 @@ export const ProjectSettings: React.FC<{
           </div>
         </Section>
       </div>
+
+      <Section icon={BellRing} title="Alertas de vencimento" hint="Todo dia às 8h15, o responsável pela atividade e os Gerentes do projeto recebem aviso no sino e por e-mail do que vai vencer ou atrasou.">
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          Avisar com
+          <input type="number" min={0} max={60} className={`${inputClass} w-20`} value={warn} disabled={!canManage}
+            onChange={(e) => setWarn(e.target.value)} onBlur={saveWarn} onKeyDown={(e) => { if (e.key === 'Enter') saveWarn(); }} />
+          dias corridos de antecedência
+        </label>
+        <p className="text-xs text-slate-500">Cada pessoa recebe um aviso por atividade quando ela entra nesse prazo e outro se atrasar. Também é o padrão do aviso no Painel.</p>
+      </Section>
 
       <Section icon={Tags} title="Áreas de trabalho" hint="Opções da coluna Área nas atividades semanais.">
         <div className="flex flex-wrap gap-2">

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, BellRing, CalendarDays, CheckCheck, Share2, UserCheck, X } from 'lucide-react';
+import { Bell, BellRing, CalendarClock, CalendarDays, CheckCheck, Share2, UserCheck, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { AppNotification, NotificationService } from '../../services/notificationService';
@@ -10,6 +10,7 @@ const ICON: Record<string, React.ElementType> = {
   agenda_invite: CalendarDays,
   agenda_assign: UserCheck,
   agenda_reminder: BellRing,
+  projeto_prazo: CalendarClock,
 };
 
 const ago = (iso: string) => {
