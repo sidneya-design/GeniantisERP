@@ -176,6 +176,8 @@ export const ProjectSettings: React.FC<{
     const t = await ProjectService.saveTeam({ ...cur, leader_employee_id: leader || null });
     update({ teams: teams.map((x) => (x.id === id ? t : x)) });
   });
+  // Integrantes: a lista abre só na equipe clicada (com muitas equipes, a tela não cresce)
+  const [openTeam, setOpenTeam] = useState<string | null>(null);
   const setTeamMembers = (id: string, ids: string[]) => run(async () => {
     const cur = teams.find((t) => t.id === id)!;
     await ProjectService.setTeamMembers(id, ids, cur.member_ids || []);
@@ -336,9 +338,9 @@ export const ProjectSettings: React.FC<{
         </Section>
 
         <Section icon={UsersRound} title="Equipes responsáveis" hint="Grupos que aparecem como responsáveis no cronograma (ex.: Equipe Matemática, Equipe da SEDUC-SP). Responsável e integrantes de cada equipe recebem os alertas de prazo das atividades dela; só o Gerente os define.">
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {teams.map((t) => (
-              <div key={t.id} className="rounded-lg border border-slate-200 p-2 space-y-2">
+              <div key={t.id} className={`rounded-lg border p-1.5 ${openTeam === t.id ? 'border-blue-200 bg-blue-50/30 space-y-1.5' : 'border-slate-200'}`}>
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                 <input className={inputClass} defaultValue={t.name} disabled={!canEditAll} onBlur={(e) => renameTeam(t.id, e.target.value)} aria-label="Nome da equipe" />
                 <select
@@ -356,10 +358,21 @@ export const ProjectSettings: React.FC<{
                     <option value={t.leader_employee_id}>(fora da equipe do projeto)</option>
                   )}
                 </select>
-                <span className="text-xs text-slate-400 w-14 text-right">{tasks.filter((x) => x.team_ids.includes(t.id)).length} tar.</span>
+                <button
+                  type="button"
+                  onClick={() => setOpenTeam(openTeam === t.id ? null : t.id)}
+                  aria-expanded={openTeam === t.id}
+                  title={(t.member_ids || []).map((id) => people.find((p) => p.id === id)?.full_name || '?').join('\n') || 'Sem integrantes'}
+                  className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs whitespace-nowrap ${openTeam === t.id ? 'border-blue-300 bg-white text-blue-700' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'}`}
+                >
+                  <UsersRound className="w-3.5 h-3.5" />
+                  {(t.member_ids || []).length} integrante{(t.member_ids || []).length === 1 ? '' : 's'}
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${openTeam === t.id ? 'rotate-180' : ''}`} />
+                </button>
+                <span className="text-xs text-slate-400 w-12 text-right whitespace-nowrap">{tasks.filter((x) => x.team_ids.includes(t.id)).length} tar.</span>
                 {canEditAll && <button className={`${btnIcon} hover:text-rose-600`} onClick={() => removeTeam(t.id)}><Trash2 className="w-4 h-4" /></button>}
               </div>
-                <div>
+                {openTeam === t.id && <div>
                   <MultiSelect
                     options={leaderOptions.map((m) => ({ id: m.employee_id!, name: m.full_name }))}
                     value={t.member_ids || []}
@@ -368,7 +381,7 @@ export const ProjectSettings: React.FC<{
                     placeholder={canManage ? 'Integrantes da equipe (recebem os alertas de prazo)…' : 'Sem integrantes'}
                     disabled={!canManage}
                   />
-                </div>
+                </div>}
               </div>
             ))}
             {canEditAll && (
