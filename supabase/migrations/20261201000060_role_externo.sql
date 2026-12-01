@@ -112,9 +112,12 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+    -- Maior nível permitido ao externo: Projetos = Abrir (1); demais módulos = sem acesso (0)
+    v_max SMALLINT := CASE WHEN NEW.module = 'projects' THEN 1 ELSE 0 END;
 BEGIN
     IF EXISTS (SELECT 1 FROM public.profiles WHERE id = NEW.user_id AND role::text = 'externo')
-       AND NEW.level > CASE WHEN NEW.module = 'projects' THEN 1 ELSE 0 END THEN
+       AND NEW.level > v_max THEN
         RAISE EXCEPTION 'O perfil externo só visualiza os projetos; não pode receber outros acessos.';
     END IF;
     RETURN NEW;
