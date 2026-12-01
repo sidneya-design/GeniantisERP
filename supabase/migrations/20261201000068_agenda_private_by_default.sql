@@ -61,7 +61,7 @@ BEGIN
     -- Quem já criou eventos numa agenda aberta não perde o acesso: ela é compartilhada com essa pessoa,
     -- no nível que ela tinha (Editar). Quem só "via" a agenda aberta deixa de ver (é o objetivo).
     INSERT INTO public.agenda_calendar_members (calendar_id, user_id, level, added_by)
-    SELECT DISTINCT c.id, e.created_by, 2, NULL
+    SELECT DISTINCT c.id, e.created_by, 2::SMALLINT, NULL::UUID
       FROM public.agenda_calendars c
       JOIN public.agenda_events e ON e.calendar_id = c.id
       JOIN public.profiles p ON p.id = e.created_by AND p.is_active
