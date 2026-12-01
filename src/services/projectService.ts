@@ -6,8 +6,13 @@ import {
 
 function fail(error: { message: string; code?: string } | null): never {
   const msg = error?.message || '';
-  if (error?.code === '42P01' || error?.code === 'PGRST202' || /does not exist|schema cache|Could not find the function/i.test(msg)) {
+  // Tabela do módulo inexistente: a migration base não rodou
+  if (error?.code === '42P01' && /project/i.test(msg)) {
     throw new Error('As tabelas de Projetos ainda não existem no Supabase. Rode a migration 20261130000055_projects.sql no SQL Editor.');
+  }
+  // Função ou coluna nova que ainda não está no banco: falta rodar uma migration mais recente
+  if (error?.code === 'PGRST202' || error?.code === '42883' || error?.code === '42703' || /does not exist|schema cache|Could not find the function|has no field/i.test(msg)) {
+    throw new Error(`Falta atualizar o banco do módulo de Projetos (rode as migrations pendentes em supabase/migrations). Detalhe: ${msg}`);
   }
   if (error?.code === '23505') throw new Error('Já existe um item com esse nome neste projeto.');
   if (error?.code === '42501' || /row-level security/i.test(msg)) throw new Error('Você não tem permissão para fazer isso neste projeto.');
