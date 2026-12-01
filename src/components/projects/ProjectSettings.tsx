@@ -330,7 +330,7 @@ export const ProjectSettings: React.FC<{
           </div>
         </Section>
 
-        <Section icon={UsersRound} title="Equipes responsáveis" hint="Grupos que aparecem como responsáveis no cronograma (ex.: Equipe Matemática, Equipe da SEDUC-SP). O responsável pela equipe recebe os alertas de prazo das atividades dela.">
+        <Section icon={UsersRound} title="Equipes responsáveis" hint="Grupos que aparecem como responsáveis no cronograma (ex.: Equipe Matemática, Equipe da SEDUC-SP). O responsável pela equipe recebe os alertas de prazo das atividades dela e só o Gerente pode defini-lo.">
           <div className="space-y-2">
             {teams.map((t) => (
               <div key={t.id} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
@@ -338,10 +338,11 @@ export const ProjectSettings: React.FC<{
                 <select
                   className={`${selectClass} sm:w-56 sm:max-w-none`}
                   value={t.leader_employee_id || ''}
-                  disabled={!canEditAll}
+                  // Só o Gerente define o responsável (o banco também confere)
+                  disabled={!canManage}
                   onChange={(e) => setTeamLeader(t.id, e.target.value)}
                   aria-label={`Responsável pela ${t.name}`}
-                  title="Responsável pela equipe"
+                  title={canManage ? 'Responsável pela equipe' : 'Só o Gerente do projeto define o responsável pela equipe'}
                 >
                   <option value="">Sem responsável</option>
                   {leaderOptions.map((m) => <option key={m.user_id} value={m.employee_id!}>{m.full_name}</option>)}
