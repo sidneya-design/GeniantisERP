@@ -482,9 +482,14 @@ export const TimesheetService = {
 
   async overview(from: string, to: string): Promise<TimeOverviewRow[]> {
     ensureConfigured();
-    const { data, error } = await supabase.rpc('time_overview', { p_from: from, p_to: to });
+    const [{ data, error }, third] = await Promise.all([
+      supabase.rpc('time_overview', { p_from: from, p_to: to }),
+      // Terceiros não usam o controle de ponto: saem do resumo do RH
+      supabase.from('employees').select('id').eq('is_third_party', true),
+    ]);
     if (error) fail(error);
-    return ((data as any[]) || []).map((r) => ({
+    const outside = new Set(((third.data as { id: string }[]) || []).map((x) => x.id));
+    return ((data as any[]) || []).filter((r) => !outside.has(r.employee_id)).map((r) => ({
       ...r,
       expected_minutes: num(r.expected_minutes),
       worked_minutes: num(r.worked_minutes),
@@ -501,6 +506,8 @@ export const TimesheetService = {
     const { data, error } = await supabase
       .from('employees')
       .select('id, full_name, department_name, status')
+      // Terceiros não usam o controle de ponto
+      .eq('is_third_party', false)
       .order('full_name');
     if (error) fail(error);
     return (data || []) as EmployeeOption[];

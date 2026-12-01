@@ -41,7 +41,10 @@ export const Employees: React.FC = () => {
   // Licença de uso de imagem por funcionário (null = tabela ainda não criada)
   const [imageTerms, setImageTerms] = useState<Map<string, ImageTerm> | null>(null);
   const [filterImage, setFilterImage] = useState<'todos' | ImageTermStatus>('todos');
-  const [filterLink, setFilterLink] = useState<'todos' | 'funcionarios' | 'terceiros'>('todos');
+  // Abas: Funcionários × Terceiros (o link dos avisos abre direto em ?vinculo=terceiros)
+  const [filterLink, setFilterLink] = useState<'funcionarios' | 'terceiros'>(() => {
+    try { return new URLSearchParams(window.location.search).get('vinculo') === 'terceiros' ? 'terceiros' : 'funcionarios'; } catch { return 'funcionarios'; }
+  });
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
@@ -74,6 +77,8 @@ export const Employees: React.FC = () => {
     photo_url: '',
     is_third_party: false,
     third_party_company: '',
+    sponsor_employee_id: '',
+    access_until: '',
   });
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -110,6 +115,11 @@ export const Employees: React.FC = () => {
       return;
     }
 
+    if (formData.is_third_party && (!formData.sponsor_employee_id || !formData.access_until)) {
+      alert('Para terceiros, informe o responsável interno e a data de término do acesso.');
+      return;
+    }
+
     if (canSeePrivate && formData.cpf && !isValidCpf(formData.cpf)) {
       alert('Informe um CPF válido.');
       return;
@@ -117,7 +127,11 @@ export const Employees: React.FC = () => {
 
     try {
       const wasEditing = Boolean(editingEmployee);
-      const saved = await EmployeeService.saveEmployee({ ...formData, id: editingEmployee?.id }, { includePrivate: canSeePrivate });
+      // Terceiro: só os dados necessários (sem CPF, endereço, contato de emergência e aniversário)
+      const payload = formData.is_third_party
+        ? { ...formData, cpf: '', address: '', emergency_contact_name: '', emergency_contact_relationship: '', emergency_contact_phone: '', birth_date: '' }
+        : formData;
+      const saved = await EmployeeService.saveEmployee({ ...payload, id: editingEmployee?.id }, { includePrivate: canSeePrivate });
       if (photoFile) {
         try {
           await EmployeeService.uploadPhoto(saved.id, photoFile);
@@ -152,6 +166,8 @@ export const Employees: React.FC = () => {
         photo_url: '',
         is_third_party: false,
         third_party_company: '',
+        sponsor_employee_id: '',
+        access_until: '',
       });
       choosePhoto(null);
     } catch (error: any) {
@@ -185,6 +201,8 @@ export const Employees: React.FC = () => {
       photo_url: employee.photo_url || '',
       is_third_party: !!employee.is_third_party,
       third_party_company: employee.third_party_company || '',
+      sponsor_employee_id: employee.sponsor_employee_id || '',
+      access_until: employee.access_until || '',
     });
     choosePhoto(null);
     setPhotoPreview(employee.photo_url || null);
@@ -216,8 +234,10 @@ export const Employees: React.FC = () => {
       termination_date: '',
       restricted_notes: '',
       photo_url: '',
-      is_third_party: false,
+      is_third_party: filterLink === 'terceiros',
       third_party_company: '',
+      sponsor_employee_id: '',
+      access_until: '',
     });
     choosePhoto(null);
     setIsModalOpen(true);
@@ -262,7 +282,7 @@ export const Employees: React.FC = () => {
       emp.role_title.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesDept = filterDept === 'todos' || emp.department === filterDept;
     const matchesImage = filterImage === 'todos' || imageStatus(emp.id) === filterImage;
-    const matchesLink = filterLink === 'todos' || (filterLink === 'terceiros' ? !!emp.is_third_party : !emp.is_third_party);
+    const matchesLink = filterLink === 'terceiros' ? !!emp.is_third_party : !emp.is_third_party;
     return matchesSearch && matchesDept && matchesImage && matchesLink;
   });
 
@@ -301,7 +321,7 @@ export const Employees: React.FC = () => {
             onClick={handleNew}
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-xs transition-colors cursor-pointer"
           >
-            <Plus className="w-4 h-4" /> Novo Funcionário
+            <Plus className="w-4 h-4" /> {filterLink === 'terceiros' ? 'Novo Terceiro' : 'Novo Funcionário'}
           </button>
           )}
         </div>
@@ -365,16 +385,6 @@ export const Employees: React.FC = () => {
             <option value="Serviços Gerais">Serviços Gerais</option>
             <option value="Administrativo">Administrativo</option>
           </select>
-          <select
-            value={filterLink}
-            onChange={(e) => setFilterLink(e.target.value as typeof filterLink)}
-            className="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-blue-600"
-            title="Vínculo"
-          >
-            <option value="todos">Vínculo: todos</option>
-            <option value="funcionarios">Só funcionários</option>
-            <option value="terceiros">Só terceiros</option>
-          </select>
           {imageTerms && (
             <select
               value={filterImage}
@@ -390,6 +400,25 @@ export const Employees: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Abas: Funcionários × Terceiros */}
+      <div className="flex gap-1 border-b border-slate-200">
+        {([['funcionarios', 'Funcionários', employees.filter((e) => !e.is_third_party).length], ['terceiros', 'Terceiros', employees.filter((e) => e.is_third_party).length]] as const).map(([key, label, n]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setFilterLink(key)}
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px ${filterLink === key ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+          >
+            {label} <span className="ml-1 text-xs text-slate-400">{n}</span>
+          </button>
+        ))}
+      </div>
+      {filterLink === 'terceiros' && (
+        <p className="text-xs text-slate-500 -mt-3">
+          Terceiros ficam fora do ponto, dos aniversariantes e dos comunicados. O acesso ao ERP termina sozinho na data informada, e o responsável interno é avisado 7 dias antes.
+        </p>
+      )}
 
       {/* Tabela de Funcionários */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -428,8 +457,28 @@ export const Employees: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="text-slate-800 font-medium">{emp.department}</div>
-                    <div className="text-xs text-slate-500">{emp.role_title || 'Não informado'}</div>
+                    {emp.is_third_party ? (
+                      <>
+                        <div className="text-slate-800 font-medium">{emp.third_party_company || 'Terceiro'}</div>
+                        <div className="text-xs text-slate-500">
+                          Resp.: {employees.find((x) => x.id === emp.sponsor_employee_id)?.full_name || '—'}
+                        </div>
+                        {(() => {
+                          if (!emp.access_until) return <div className="text-xs text-amber-700">Sem data de término do acesso</div>;
+                          const today = new Date().toISOString().split('T')[0];
+                          const days = Math.round((Date.parse(emp.access_until) - Date.parse(today)) / 86400000);
+                          const label = emp.access_until.split('-').reverse().join('/');
+                          return days < 0
+                            ? <div className="text-xs font-medium text-rose-600">Acesso encerrado em {label}</div>
+                            : <div className={`text-xs ${days <= 7 ? 'font-medium text-amber-700' : 'text-slate-500'}`}>Acesso até {label}{days <= 7 ? ` (faltam ${days} dia${days === 1 ? '' : 's'})` : ''}</div>;
+                        })()}
+                      </>
+                    ) : (
+                      <>
+                        <div className="text-slate-800 font-medium">{emp.department}</div>
+                        <div className="text-xs text-slate-500">{emp.role_title || 'Não informado'}</div>
+                      </>
+                    )}
                   </td>
                   <td className="px-6 py-4 text-slate-600">{emp.unit}</td>
                   <td className="px-6 py-4">
@@ -493,7 +542,7 @@ export const Employees: React.FC = () => {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-4">
             <div className="flex items-center justify-between border-b pb-3 border-slate-100">
               <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                <Users className="w-5 h-5 text-blue-600" /> {editingEmployee ? 'Editar Funcionário' : 'Cadastrar Novo Funcionário'}
+                <Users className="w-5 h-5 text-blue-600" /> {formData.is_third_party ? (editingEmployee ? 'Editar Terceiro' : 'Cadastrar Terceiro') : (editingEmployee ? 'Editar Funcionário' : 'Cadastrar Novo Funcionário')}
               </h3>
               <button
                 onClick={() => { setIsModalOpen(false); setEditingEmployee(null); }}
@@ -589,7 +638,7 @@ export const Employees: React.FC = () => {
                   />
                 </div>
 
-                {canSeePrivate && (
+                {canSeePrivate && !formData.is_third_party && (
                 <>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -713,6 +762,43 @@ export const Employees: React.FC = () => {
                   </div>
                 )}
 
+                {formData.is_third_party && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Responsável interno *
+                    </label>
+                    <select
+                      required
+                      value={formData.sponsor_employee_id}
+                      onChange={(e) => setFormData({ ...formData, sponsor_employee_id: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-600"
+                    >
+                      <option value="">Escolha quem responde por esta pessoa…</option>
+                      {employees
+                        .filter((e) => !e.is_third_party && e.status !== 'desligado' && e.id !== editingEmployee?.id)
+                        .map((e) => <option key={e.id} value={e.id}>{e.full_name}</option>)}
+                    </select>
+                    <span className="text-[11px] text-slate-500 mt-0.5 block">Recebe o aviso antes de o acesso terminar.</span>
+                  </div>
+                )}
+
+                {formData.is_third_party && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Acesso ao ERP até *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      min={new Date().toISOString().split('T')[0]}
+                      value={formData.access_until}
+                      onChange={(e) => setFormData({ ...formData, access_until: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600"
+                    />
+                    <span className="text-[11px] text-slate-500 mt-0.5 block">Depois desta data o usuário é desativado automaticamente.</span>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Cargo
@@ -740,6 +826,7 @@ export const Employees: React.FC = () => {
                   </select>
                 </div>
 
+                {!formData.is_third_party && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Data de Nascimento / Aniversário 🎉
@@ -756,6 +843,7 @@ export const Employees: React.FC = () => {
                       : 'Sincroniza automaticamente com o ParabénsFlow.'}
                   </span>
                 </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">

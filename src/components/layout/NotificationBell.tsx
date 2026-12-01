@@ -11,6 +11,7 @@ const ICON: Record<string, React.ElementType> = {
   agenda_assign: UserCheck,
   agenda_reminder: BellRing,
   projeto_prazo: CalendarClock,
+  terceiro_acesso: UserCheck,
 };
 
 const ago = (iso: string) => {

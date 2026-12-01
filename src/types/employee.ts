@@ -24,6 +24,10 @@ export interface Employee {
   is_third_party?: boolean;
   /** Empresa ou organização do terceiro */
   third_party_company?: string;
+  /** Funcionário da organização que responde pelo terceiro */
+  sponsor_employee_id?: string;
+  /** Último dia de acesso do terceiro ao ERP */
+  access_until?: string;
   photo_url?: string;
   restricted_notes?: string;
   created_at: string;

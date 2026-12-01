@@ -1107,7 +1107,86 @@ async function processarAlertasProjetos() {
   return { avisos: novos.length, pessoas: porPessoa.size, emails };
 }
 
+// ---------- Terceiros: término do acesso ----------
+
+/**
+ * Uma vez por dia: o banco desativa os usuários de terceiros com acesso vencido e devolve os avisos
+ * devidos (7 dias antes e no dia seguinte ao fim). O responsável interno recebe no sino e por e-mail;
+ * sem responsável com usuário ativo, o aviso vai para os Administradores.
+ */
+async function processarAcessoTerceiros() {
+  const linhas = (await rest('rpc/third_party_access_run', { method: 'POST', body: {} })) || [];
+  const desativados = linhas.filter((l) => l.deactivated_user_id).length;
+  const avisos = linhas.filter((l) => l.kind === 'expira' || l.kind === 'expirou');
+  if (!avisos.length) return { desativados, avisos: 0, emails: 0 };
+
+  // Reserva (só volta o que ainda não tinha sido avisado)
+  const reservados = (await rest('third_party_alerts_sent?on_conflict=employee_id,kind,access_until', {
+    method: 'POST',
+    body: avisos.map((a) => ({ employee_id: a.employee_id, kind: a.kind, access_until: a.access_until })),
+    prefer: 'resolution=ignore-duplicates,return=representation',
+  })) || [];
+  const ok = new Set(reservados.map((r) => `${r.employee_id}|${r.kind}`));
+  const novos = avisos.filter((a) => ok.has(`${a.employee_id}|${a.kind}`));
+  if (!novos.length) return { desativados, avisos: 0, emails: 0 };
+
+  const admins = (await rest('profiles?role=eq.admin&is_active=eq.true&select=id')) || [];
+  const destinos = new Map(); // user_id -> avisos
+  for (const a of novos) {
+    const para = a.sponsor_user_id ? [a.sponsor_user_id] : admins.map((x) => x.id);
+    for (const u of para) destinos.set(u, [...(destinos.get(u) || []), a]);
+  }
+  const ids = [...destinos.keys()];
+  if (!ids.length) return { desativados, avisos: novos.length, emails: 0 };
+  const perfis = (await rest(`profiles?id=in.(${ids.join(',')})&select=id,email,full_name,notify_email,is_active`)) || [];
+  const pessoas = new Map(perfis.map((p) => [p.id, p]));
+  const config = await carregarConfiguracoes();
+  const base = (process.env.URL || 'https://admgeniantis.netlify.app').replace(/\/+$/, '');
+  const link = '/funcionarios?vinculo=terceiros';
+
+  let emails = 0;
+  const logs = [];
+  for (const [userId, lista] of destinos) {
+    const p = pessoas.get(userId);
+    if (!p || !p.is_active) continue;
+    const texto = (a) => `${a.full_name}${a.company ? ` (${a.company})` : ''} — ${a.kind === 'expirou' ? 'acesso encerrado em' : 'acesso termina em'} ${dataBR(a.access_until)}`;
+    const titulo = lista.length === 1
+      ? `Acesso de terceiro: ${lista[0].full_name} ${lista[0].kind === 'expirou' ? 'foi encerrado' : `termina em ${dataBR(lista[0].access_until)}`}`
+      : `Acesso de terceiros: ${lista.length} pessoas com acesso terminando ou encerrado`;
+    const corpo = lista.map((a) => `• ${texto(a)}`).join('\n').slice(0, 1000);
+
+    let status = 'nao_envia';
+    if (p.email && p.notify_email) {
+      const html = montarHtml(
+        `<p>Olá, ${escapar(primeiroNome(p.full_name || ''))}!</p>` +
+        `<p>Você é o responsável interno por estes terceiros no ERP:</p>` +
+        `<ul style="padding-left:18px">${lista.map((a) => `<li>${escapar(texto(a))}</li>`).join('')}</ul>` +
+        `<p>Se o trabalho continua, atualize a data de término do acesso no cadastro. Se não, nada precisa ser feito: o acesso é encerrado automaticamente.</p>` +
+        `<p style="margin:16px 0"><a href="${escapar(base + link)}">Abrir os terceiros no ERP</a></p>`,
+        config,
+      );
+      const envio = await enviarEmail(p.email, titulo.slice(0, 200), html, opcoesRemetente(config));
+      status = envio.success ? 'enviado' : 'falhou';
+      if (envio.success) emails += 1;
+      logs.push(linhaLog({
+        sessao: null,
+        ok: envio.success,
+        resumo: `${envio.success ? 'Aviso de acesso de terceiros enviado para' : 'Falha no aviso de acesso de terceiros para'} ${p.email}`,
+        detalhes: { tipo: 'acesso_terceiros', email: p.email, itens: lista.map(texto), ...(envio.success ? {} : { erro: envio.error }) },
+      }));
+    }
+    await rest('notifications', {
+      method: 'POST',
+      body: { user_id: userId, actor_id: null, kind: 'terceiro_acesso', title: titulo.slice(0, 300), body: corpo, link, email_status: status, emailed_at: status === 'enviado' ? new Date().toISOString() : null },
+      prefer: 'return=minimal',
+    });
+  }
+  if (logs.length) await registrarLog(logs);
+  return { desativados, avisos: novos.length, emails };
+}
+
 module.exports = {
+  processarAcessoTerceiros,
   processarAlertasProjetos,
   usuarioDaRequisicao,
   temModulo,

@@ -61,6 +61,8 @@ export const CommunicationService = {
       .from('employees')
       .select('id, full_name, preferential_name, email, department_name, unit_name, status')
       .neq('status', 'desligado')
+      // Terceiros não recebem comunicados internos
+      .eq('is_third_party', false)
       .order('full_name', { ascending: true });
     if (error) throw new Error(error.message);
     return (data || []).map((r: any) => ({

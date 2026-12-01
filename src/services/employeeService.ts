@@ -12,7 +12,7 @@ const INITIAL_EMPLOYEES: Employee[] = [];
 // emergência, observações restritas) ficam em employee_private.
 const PUBLIC_COLUMNS =
   'id, registration_number, full_name, preferential_name, email, phone, department_id, department_name, role_title, ' +
-  'unit_id, unit_name, manager, admission_date, termination_date, birth_date, status, is_third_party, third_party_company, photo_url, created_at, updated_at';
+  'unit_id, unit_name, manager, admission_date, termination_date, birth_date, status, is_third_party, third_party_company, sponsor_employee_id, access_until, photo_url, created_at, updated_at';
 
 type PrivateData = {
   employee_id: string;
@@ -70,6 +70,8 @@ export const EmployeeService = {
       status: row.status,
       is_third_party: !!row.is_third_party,
       third_party_company: row.third_party_company || undefined,
+      sponsor_employee_id: row.sponsor_employee_id || undefined,
+      access_until: row.access_until || undefined,
       photo_url: row.photo_url || undefined,
       restricted_notes: row.restricted_notes || undefined,
       created_at: row.created_at,
@@ -100,6 +102,8 @@ export const EmployeeService = {
       status: employee.status,
       is_third_party: !!employee.is_third_party,
       third_party_company: employee.is_third_party && employee.third_party_company?.trim() ? employee.third_party_company.trim().slice(0, 150) : null,
+      sponsor_employee_id: employee.is_third_party ? employee.sponsor_employee_id || null : null,
+      access_until: employee.is_third_party ? employee.access_until || null : null,
       photo_url: employee.photo_url || null,
       restricted_notes: employee.restricted_notes || null,
     };
