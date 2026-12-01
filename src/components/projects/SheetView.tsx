@@ -83,7 +83,9 @@ export const SheetView: React.FC<{
   const first = leaves.reduce<string | null>((m, r) => (!m || r.start < m ? r.start : m), null);
   const last = leaves.reduce<string | null>((m, r) => (!m || r.end > m ? r.end : m), null);
 
-  const canProgress = (t: ProjectTask) => canEditAll || (level >= 2 && !!myEmployeeId && t.assignee_ids.includes(myEmployeeId));
+  // Equipes de que a pessoa é integrante ou responsável: pode atualizar o % das atividades delas
+  const myTeamIds = useMemo(() => new Set(teams.filter((tm) => !!myEmployeeId && ((tm.member_ids || []).includes(myEmployeeId) || tm.leader_employee_id === myEmployeeId)).map((tm) => tm.id)), [teams, myEmployeeId]);
+  const canProgress = (t: ProjectTask) => canEditAll || (level >= 2 && !!myEmployeeId && (t.assignee_ids.includes(myEmployeeId) || t.team_ids.some((id) => myTeamIds.has(id))));
 
   const setProgress = async (t: ProjectTask, value: number) => {
     const before = t.progress;
@@ -215,7 +217,7 @@ export const SheetView: React.FC<{
         </div>
       </div>
       <p className="text-xs text-slate-400">
-        Dois cliques numa linha abrem a atividade. Duração em dias corridos, contando o início e o término. O total é a média do % pesada pela duração.
+        Dois cliques numa linha abrem a atividade. Quem é responsável ou da equipe da atividade atualiza o %. Duração em dias corridos, contando o início e o término. O total é a média do % pesada pela duração.
       </p>
 
       {editing && (

@@ -340,7 +340,9 @@ export const GanttView: React.FC<{
     }
   };
 
-  const canProgress = (t: ProjectTask) => canEditAll || (level >= 2 && !!myEmployeeId && t.assignee_ids.includes(myEmployeeId));
+  // Equipes de que a pessoa é integrante ou responsável: pode atualizar o % das atividades delas
+  const myTeamIds = useMemo(() => new Set(teams.filter((tm) => !!myEmployeeId && ((tm.member_ids || []).includes(myEmployeeId) || tm.leader_employee_id === myEmployeeId)).map((tm) => tm.id)), [teams, myEmployeeId]);
+  const canProgress = (t: ProjectTask) => canEditAll || (level >= 2 && !!myEmployeeId && (t.assignee_ids.includes(myEmployeeId) || t.team_ids.some((id) => myTeamIds.has(id))));
 
   const setProgress = async (t: ProjectTask, value: number) => {
     const before = t.progress;
@@ -654,7 +656,7 @@ export const GanttView: React.FC<{
       <p className="text-xs text-slate-400">
         {canEditAll
           ? 'Dica: arraste a borda do cabeçalho para ajustar a largura das colunas. Clique numa linha para selecionar, dê dois cliques para editar, arraste a barra para mudar as datas (as pontas mudam a duração). Ctrl+Z desfaz.'
-          : 'Dê dois cliques numa tarefa para ver os detalhes. Você pode atualizar o % das tarefas em que é responsável.'}
+          : 'Dê dois cliques numa tarefa para ver os detalhes. Você pode atualizar o % das tarefas em que é responsável ou que são da sua equipe.'}
       </p>
 
       {editing && (
