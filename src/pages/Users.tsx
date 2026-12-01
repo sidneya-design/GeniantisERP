@@ -672,12 +672,16 @@ export const Users: React.FC = () => {
                       </div>
                     )}
                     {form.role !== 'externo' && (
-                      <label className="flex items-center gap-2 text-sm font-medium text-slate-800 pt-1">
-                        <input type="checkbox" className="rounded border-slate-300" checked={agendaOn || roleDefaultLevel(form.role, 'agenda') >= 2}
-                          disabled={roleDefaultLevel(form.role, 'agenda') >= 2} onChange={(e) => setAgendaOn(e.target.checked)} />
-                        Liberar a Agenda (Editar)
-                        <span className="text-[11px] font-normal text-slate-500">— usa a própria agenda e cria agendas para compartilhar{roleDefaultLevel(form.role, 'agenda') >= 2 ? ' (já vem no perfil)' : ''}</span>
-                      </label>
+                      <div className="pt-1 space-y-1">
+                        <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                          <input type="checkbox" className="rounded border-slate-300" checked={agendaOn || roleDefaultLevel(form.role, 'agenda') >= 2}
+                            disabled={roleDefaultLevel(form.role, 'agenda') >= 2} onChange={(e) => setAgendaOn(e.target.checked)} />
+                          Liberar a Agenda
+                        </label>
+                        <p className="pl-6 text-xs text-slate-500">
+                          Editar: usa a própria agenda e cria agendas para compartilhar{roleDefaultLevel(form.role, 'agenda') >= 2 ? ' (já vem no perfil)' : ''}
+                        </p>
+                      </div>
                     )}
                     <p className="text-[11px] text-slate-500 pl-6">
                       O acesso a cada projeto é dado na equipe do projeto. Os outros módulos seguem o perfil e podem ser liberados depois em <strong>Módulos</strong>.
