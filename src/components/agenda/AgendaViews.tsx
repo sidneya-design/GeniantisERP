@@ -264,7 +264,8 @@ export const MonthView: React.FC<{
                 onClick={(e) => { e.stopPropagation(); onDay(d); }}
                 className={`mx-auto w-6 h-6 sm:w-7 sm:h-7 rounded-full text-xs tabular-nums ${d === today ? 'bg-blue-600 text-white font-bold' : out ? 'text-slate-400 hover:bg-slate-100' : 'text-slate-700 hover:bg-slate-100'}`}
               >
-                {Number(d.slice(8)) === 1 && !mobile ? fmtDate(d, { day: 'numeric', month: 'short' }).replace('.', '') : Number(d.slice(8))}
+                {/* Dia 1 mostra o mês ("1 de dez"), menos quando é hoje: aí só o número cabe na bolinha */}
+                {Number(d.slice(8)) === 1 && !mobile && d !== today ? fmtDate(d, { day: 'numeric', month: 'short' }).replace('.', '') : Number(d.slice(8))}
               </button>
               {list.slice(0, max).map((it) => <Chip key={it.key} item={it} onOpen={onOpen} compact={mobile} drag={drag} day={d} />)}
               {drag.st?.over === d && !list.some((it) => it.key === drag.st!.item.key) && <Chip item={drag.st.item} onOpen={onOpen} compact={mobile} ghost />}
