@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, AlertTriangle, ArrowLeft, CalendarCheck, FileUp, GanttChartSquare, LayoutDashboard, ListChecks, Settings2, Table2 } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ArrowLeft, CalendarCheck, FileUp, GanttChartSquare, LayoutDashboard, ListChecks, Pencil, Settings2, Table2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ProjectService } from '../services/projectService';
 import { colorHex } from '../services/agendaService';
@@ -16,6 +16,7 @@ import { ProjectSettings } from '../components/projects/ProjectSettings';
 import { ImportProjectModal } from '../components/projects/ImportProjectModal';
 import { DashboardView } from '../components/projects/DashboardView';
 import { SheetView } from '../components/projects/SheetView';
+import { ProjectFormModal } from '../components/projects/ProjectFormModal';
 
 type Tab = 'painel' | 'planilha' | 'cronograma' | 'semanais' | 'config';
 const TABS: Tab[] = ['painel', 'planilha', 'cronograma', 'semanais', 'config'];
@@ -44,6 +45,7 @@ export const ProjectDetail: React.FC<{ fullscreen?: boolean }> = ({ fullscreen =
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [editingProject, setEditingProject] = useState(false);
   const [tab, setTab] = useState<Tab>(() => {
     try {
       const saved = localStorage.getItem(TAB_KEY) as Tab;
@@ -163,7 +165,11 @@ export const ProjectDetail: React.FC<{ fullscreen?: boolean }> = ({ fullscreen =
           </p>
         </div>
         {canImport && (
-          <button className={btnSecondary} onClick={() => setImporting(true)}><FileUp className="w-4 h-4" /> Importar planilha</button>
+          <div className="flex flex-wrap gap-2">
+            {/* Nome, sigla, situação, datas e descrição (só o Gerente; o banco também confere) */}
+            <button className={btnSecondary} onClick={() => setEditingProject(true)}><Pencil className="w-4 h-4" /> Editar projeto</button>
+            <button className={btnSecondary} onClick={() => setImporting(true)}><FileUp className="w-4 h-4" /> Importar planilha</button>
+          </div>
         )}
       </div>
 
@@ -204,6 +210,14 @@ export const ProjectDetail: React.FC<{ fullscreen?: boolean }> = ({ fullscreen =
       {tab === 'cronograma' && <GanttView data={data} myEmployeeId={myEmployeeId} update={update} reload={() => load(true)} />}
       {tab === 'semanais' && <WeeklyView data={data} myEmployeeId={myEmployeeId} myUserId={profile?.id || null} update={update} />}
       {tab === 'config' && <ProjectSettings data={data} update={update} reload={() => load(true)} onDeleted={() => navigate('/projetos')} />}
+
+      {editingProject && (
+        <ProjectFormModal
+          project={project}
+          onClose={() => setEditingProject(false)}
+          onSaved={async () => { setEditingProject(false); await load(true); }}
+        />
+      )}
 
       {importing && (
         <ImportProjectModal

@@ -26,6 +26,8 @@ export const Users: React.FC = () => {
 
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ full_name: '', email: '', role: 'funcionario' as UserRole, password: '' });
+  // Agenda já liberada na criação (Editar = usa a própria agenda e cria agendas para compartilhar)
+  const [agendaOn, setAgendaOn] = useState(true);
   // Módulo Projetos já na criação (0 sem acesso, 1 abrir, 2 criar); começa no padrão do perfil
   const [projectsLevel, setProjectsLevel] = useState<PermissionLevel>(() => Math.min(roleDefaultLevel('rh', 'projects'), 2) as PermissionLevel);
   const [creating, setCreating] = useState(false);
@@ -110,6 +112,7 @@ export const Users: React.FC = () => {
   const openCreate = () => {
     // Começa no perfil de menor acesso; o Admin escolhe outro se precisar
     setForm({ full_name: '', email: '', role: 'funcionario', password: generatePassword() });
+    setAgendaOn(true);
     setProjectsLevel(Math.min(roleDefaultLevel('funcionario', 'projects'), 2) as PermissionLevel);
     setCreatedCredentials(null);
     setEmployeeQuery('');
@@ -244,13 +247,19 @@ export const Users: React.FC = () => {
       setUsers((prev) => [...prev.filter((u) => u.id !== created.id), created].sort((a, b) =>
         (a.full_name || '').localeCompare(b.full_name || '')
       ));
-      // Projetos: grava o ajuste só se for diferente do padrão do perfil (o banco só aceita do Admin)
-      if (form.role !== 'admin' && projectsLevel !== Math.min(roleDefaultLevel(form.role, 'projects'), 2)) {
-        try {
-          await ModulePermissionService.save(created.id, form.role, { projects: projectsLevel });
-          setAllOverrides((prev) => ({ ...prev, [created.id]: { ...(prev[created.id] || {}), projects: projectsLevel } }));
-        } catch (err: any) {
-          flash({ type: 'error', text: `Usuário criado, mas o acesso a Projetos não foi salvo: ${err.message}` });
+      // Projetos e Agenda: grava só o que for diferente do padrão do perfil (o banco só aceita do Admin).
+      // Externo não recebe Agenda (só visualiza projetos).
+      if (form.role !== 'admin') {
+        const levels: Partial<Record<'projects' | 'agenda', PermissionLevel>> = {};
+        if (projectsLevel !== Math.min(roleDefaultLevel(form.role, 'projects'), 2)) levels.projects = projectsLevel;
+        if (agendaOn && form.role !== 'externo' && roleDefaultLevel(form.role, 'agenda') < 2) levels.agenda = 2;
+        if (Object.keys(levels).length) {
+          try {
+            await ModulePermissionService.save(created.id, form.role, levels);
+            setAllOverrides((prev) => ({ ...prev, [created.id]: { ...(prev[created.id] || {}), ...levels } }));
+          } catch (err: any) {
+            flash({ type: 'error', text: `Usuário criado, mas os acessos de Projetos/Agenda não foram salvos: ${err.message}` });
+          }
         }
       }
       setCreatedCredentials({ email: form.email.trim().toLowerCase(), password: form.password });
@@ -661,6 +670,14 @@ export const Users: React.FC = () => {
                           Criar <span className="text-xs text-slate-500">(também cria projetos)</span>
                         </label>
                       </div>
+                    )}
+                    {form.role !== 'externo' && (
+                      <label className="flex items-center gap-2 text-sm font-medium text-slate-800 pt-1">
+                        <input type="checkbox" className="rounded border-slate-300" checked={agendaOn || roleDefaultLevel(form.role, 'agenda') >= 2}
+                          disabled={roleDefaultLevel(form.role, 'agenda') >= 2} onChange={(e) => setAgendaOn(e.target.checked)} />
+                        Liberar a Agenda (Editar)
+                        <span className="text-[11px] font-normal text-slate-500">— usa a própria agenda e cria agendas para compartilhar{roleDefaultLevel(form.role, 'agenda') >= 2 ? ' (já vem no perfil)' : ''}</span>
+                      </label>
                     )}
                     <p className="text-[11px] text-slate-500 pl-6">
                       O acesso a cada projeto é dado na equipe do projeto. Os outros módulos seguem o perfil e podem ser liberados depois em <strong>Módulos</strong>.
