@@ -507,7 +507,8 @@ export const Users: React.FC = () => {
       {/* Modal: novo usuário */}
       {showCreate && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 space-y-4">
+          {/* Rola por dentro quando não cabe na tela; os botões ficam fixos no rodapé */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3 border-slate-100">
               <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <UserCog className="w-5 h-5 text-blue-600" /> Novo Usuário
@@ -709,7 +710,7 @@ export const Users: React.FC = () => {
                   </div>
                   <span className="text-[11px] text-slate-400 mt-1 block">Mínimo de 8 caracteres. Envie para a pessoa por um canal seguro.</span>
                 </div>
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="sticky -bottom-6 -mx-6 -mb-6 px-6 py-3 bg-white border-t border-slate-100 flex justify-end gap-2 rounded-b-2xl">
                   <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50">
                     Cancelar
                   </button>
