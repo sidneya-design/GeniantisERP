@@ -6,7 +6,7 @@ import { PROJECT_LEVEL_HINT, PROJECT_LEVEL_LABEL, ProjectInput, ProjectMember, P
 import { useConfirm } from '../common/ConfirmDialog';
 import type { ProjectData } from '../../pages/ProjectDetail';
 import { ProjectFields } from './ProjectFormModal';
-import { btnIcon, btnPrimary, btnSecondary, inputClass, selectClass, shortName } from './ProjectUi';
+import { MultiSelect, btnIcon, btnPrimary, btnSecondary, inputClass, selectClass, shortName } from './ProjectUi';
 
 const Section: React.FC<{ icon: React.ElementType; title: string; hint?: React.ReactNode; children: React.ReactNode }> = ({ icon: Icon, title, hint, children }) => (
   <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
@@ -176,6 +176,11 @@ export const ProjectSettings: React.FC<{
     const t = await ProjectService.saveTeam({ ...cur, leader_employee_id: leader || null });
     update({ teams: teams.map((x) => (x.id === id ? t : x)) });
   });
+  const setTeamMembers = (id: string, ids: string[]) => run(async () => {
+    const cur = teams.find((t) => t.id === id)!;
+    await ProjectService.setTeamMembers(id, ids, cur.member_ids || []);
+    update({ teams: teams.map((x) => (x.id === id ? { ...x, member_ids: ids } : x)) });
+  });
   const removeTeam = async (id: string) => {
     const n = tasks.filter((t) => t.team_ids.includes(id)).length;
     if (!(await confirm({ title: 'Excluir equipe?', message: n ? `Ela sai de ${n} tarefa(s).` : undefined, confirmLabel: 'Excluir', tone: 'rose' }))) return;
@@ -330,10 +335,11 @@ export const ProjectSettings: React.FC<{
           </div>
         </Section>
 
-        <Section icon={UsersRound} title="Equipes responsáveis" hint="Grupos que aparecem como responsáveis no cronograma (ex.: Equipe Matemática, Equipe da SEDUC-SP). O responsável pela equipe recebe os alertas de prazo das atividades dela e só o Gerente pode defini-lo.">
+        <Section icon={UsersRound} title="Equipes responsáveis" hint="Grupos que aparecem como responsáveis no cronograma (ex.: Equipe Matemática, Equipe da SEDUC-SP). Responsável e integrantes de cada equipe recebem os alertas de prazo das atividades dela; só o Gerente os define.">
           <div className="space-y-2">
             {teams.map((t) => (
-              <div key={t.id} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+              <div key={t.id} className="rounded-lg border border-slate-200 p-2 space-y-2">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                 <input className={inputClass} defaultValue={t.name} disabled={!canEditAll} onBlur={(e) => renameTeam(t.id, e.target.value)} aria-label="Nome da equipe" />
                 <select
                   className={`${selectClass} sm:w-56 sm:max-w-none`}
@@ -352,6 +358,17 @@ export const ProjectSettings: React.FC<{
                 </select>
                 <span className="text-xs text-slate-400 w-14 text-right">{tasks.filter((x) => x.team_ids.includes(t.id)).length} tar.</span>
                 {canEditAll && <button className={`${btnIcon} hover:text-rose-600`} onClick={() => removeTeam(t.id)}><Trash2 className="w-4 h-4" /></button>}
+              </div>
+                <div>
+                  <MultiSelect
+                    options={leaderOptions.map((m) => ({ id: m.employee_id!, name: m.full_name }))}
+                    value={t.member_ids || []}
+                    onChange={(ids) => setTeamMembers(t.id, ids)}
+                    getLabel={(o) => o.name}
+                    placeholder={canManage ? 'Integrantes da equipe (recebem os alertas de prazo)…' : 'Sem integrantes'}
+                    disabled={!canManage}
+                  />
+                </div>
               </div>
             ))}
             {canEditAll && (

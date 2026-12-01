@@ -241,9 +241,20 @@ export const ProjectService = {
   },
 
   async teams(projectId: string): Promise<ProjectTeam[]> {
+    const map = (rows: any[]): ProjectTeam[] => rows.map(({ project_team_members, ...t }) => ({
+      ...t, member_ids: (project_team_members || []).map((m: any) => m.employee_id),
+    }));
+    const withMembers = await supabase.from('project_teams').select('*, project_team_members(employee_id)').eq('project_id', projectId).order('position');
+    if (!withMembers.error) return map(withMembers.data || []);
+    // Antes da migration 071 a tabela de integrantes não existe: carrega as equipes sem eles
     const { data, error } = await supabase.from('project_teams').select('*').eq('project_id', projectId).order('position');
     if (error) fail(error);
-    return data || [];
+    return map(data || []);
+  },
+
+  /** Troca os integrantes da equipe (só o Gerente; o banco confere) */
+  async setTeamMembers(teamId: string, next: string[], prev: string[]): Promise<void> {
+    await syncLinks('project_team_members', 'team_id', teamId, 'employee_id', next, prev);
   },
 
   async saveTeam(t: Partial<ProjectTeam> & { project_id: string; name: string }): Promise<ProjectTeam> {
@@ -255,7 +266,7 @@ export const ProjectService = {
     const q = t.id ? supabase.from('project_teams').update(payload).eq('id', t.id) : supabase.from('project_teams').insert(payload);
     const { data, error } = await q.select().single();
     if (error) fail(error);
-    return data;
+    return { ...data, member_ids: t.member_ids || [] };
   },
 
   async removeTeam(id: string): Promise<void> {

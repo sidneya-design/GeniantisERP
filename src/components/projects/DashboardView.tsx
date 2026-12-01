@@ -172,6 +172,7 @@ export const DashboardView: React.FC<{ data: ProjectData }> = ({ data }) => {
       id: t.id,
       name: t.name,
       leader: leader ? shortName(leader) : null,
+      members: (t.member_ids || []).map((id) => peopleById.get(id)?.full_name || '?'),
       open: mine.filter((i) => i.status !== 'concluido').length,
       late: mine.filter((i) => i.status === 'atrasado').length,
     };
@@ -366,6 +367,7 @@ export const DashboardView: React.FC<{ data: ProjectData }> = ({ data }) => {
                   <span className="min-w-0">
                     <span className="block truncate">{t.name}</span>
                     {t.leader && <span className="block text-[11px] text-slate-500 truncate">Resp.: {t.leader}</span>}
+                    {t.members.length > 0 && <span className="block text-[11px] text-slate-400 truncate" title={t.members.join('\n')}>{t.members.length} integrante{t.members.length === 1 ? '' : 's'}</span>}
                   </span>
                   <span className="text-xs text-slate-500 whitespace-nowrap">{t.open} em aberto{t.late ? <strong className="text-rose-600"> · {t.late} atrasada{t.late === 1 ? '' : 's'}</strong> : ''}</span>
                 </button>
