@@ -25,7 +25,7 @@ export const Users: React.FC = () => {
   const [savingId, setSavingId] = useState<string | null>(null);
 
   const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState({ full_name: '', email: '', role: 'rh' as UserRole, password: '' });
+  const [form, setForm] = useState({ full_name: '', email: '', role: 'funcionario' as UserRole, password: '' });
   // Módulo Projetos já na criação (0 sem acesso, 1 abrir, 2 criar); começa no padrão do perfil
   const [projectsLevel, setProjectsLevel] = useState<PermissionLevel>(() => Math.min(roleDefaultLevel('rh', 'projects'), 2) as PermissionLevel);
   const [creating, setCreating] = useState(false);
@@ -108,8 +108,9 @@ export const Users: React.FC = () => {
   };
 
   const openCreate = () => {
-    setForm({ full_name: '', email: '', role: 'adm', password: generatePassword() });
-    setProjectsLevel(Math.min(roleDefaultLevel('adm', 'projects'), 2) as PermissionLevel);
+    // Começa no perfil de menor acesso; o Admin escolhe outro se precisar
+    setForm({ full_name: '', email: '', role: 'funcionario', password: generatePassword() });
+    setProjectsLevel(Math.min(roleDefaultLevel('funcionario', 'projects'), 2) as PermissionLevel);
     setCreatedCredentials(null);
     setEmployeeQuery('');
     setPickedEmployeeId(null);
@@ -436,7 +437,7 @@ export const Users: React.FC = () => {
                       {!ROLE_ORDER.includes(u.role) && (
                         <option value={u.role} disabled>{ROLE_INFO[u.role]?.label ?? u.role} (sem acesso)</option>
                       )}
-                      {ROLE_ORDER.map((r) => (
+                      {ROLE_ORDER.filter((r) => r === 'externo' || !employees.find((e) => e.id === u.employee_id)?.is_third_party).map((r) => (
                         <option key={r} value={r}>{ROLE_INFO[r].label}</option>
                       ))}
                     </select>
@@ -627,7 +628,7 @@ export const Users: React.FC = () => {
                     }}
                     className={`${inputClass} bg-white`}
                   >
-                    {ROLE_ORDER.map((r) => (
+                    {ROLE_ORDER.filter((r) => r === 'externo' || !employees.find((e) => e.id === pickedEmployeeId)?.is_third_party).map((r) => (
                       <option key={r} value={r}>{ROLE_INFO[r].label} — {ROLE_INFO[r].description}</option>
                     ))}
                   </select>
