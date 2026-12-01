@@ -238,7 +238,7 @@ export const MODULE_CATALOG: {
   },
   {
     key: 'agenda', label: 'Agenda',
-    description: 'Ver: agenda pessoal e agendas abertas · Editar: cria agendas e edita as abertas · Excluir: cria agendas abertas e administra as compartilhadas',
+    description: 'Cada pessoa vê só a própria agenda e as compartilhadas com ela · Ver: usa a agenda pessoal · Editar: também cria agendas para compartilhar · Excluir: também abre uma agenda para todos (exceção; os outros só veem)',
   },
   {
     key: 'projects', label: 'Projetos',

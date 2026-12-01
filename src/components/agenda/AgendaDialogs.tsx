@@ -563,11 +563,20 @@ export const CalendarSettings: React.FC<{
               <ColorPicker value={color} onChange={(c) => setColor(c || 'azul')} suggestions={colorSuggestions} labels={labels} />
             </div>
             {canPublic && !calendar?.is_personal && (
-              <label className="flex items-start gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer">
-                <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} className="w-4 h-4 mt-0.5 rounded" />
+              <label className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer ${isPublic ? 'border-amber-300 bg-amber-50' : 'border-slate-200'}`}>
+                <input
+                  type="checkbox"
+                  checked={isPublic}
+                  onChange={(e) => {
+                    // Exceção: confirma antes de abrir a agenda para toda a organização
+                    if (e.target.checked && !window.confirm('Abrir esta agenda para TODOS?\n\nTodas as pessoas com acesso à Agenda vão ver os eventos dela. Para editar, elas ainda precisam receber o compartilhamento.')) return;
+                    setIsPublic(e.target.checked);
+                  }}
+                  className="w-4 h-4 mt-0.5 rounded"
+                />
                 <span className="text-sm text-slate-700">
-                  <strong className="flex items-center gap-1"><Globe className="w-4 h-4" /> Agenda aberta</strong>
-                  Todos com acesso à Agenda veem os eventos. Quem tem Agenda › Editar também cria e altera.
+                  <strong className="flex items-center gap-1"><Globe className="w-4 h-4" /> Abrir para todos (exceção)</strong>
+                  Por padrão, cada agenda é vista só pelo dono e por quem recebeu o compartilhamento. Marcando aqui, <strong>todos com acesso à Agenda veem os eventos</strong>, mas só editam se você compartilhar.
                 </span>
               </label>
             )}
@@ -597,7 +606,7 @@ export const CalendarSettings: React.FC<{
                     <span className="text-xs text-slate-500">Dono</span>
                   </li>
                 )}
-                {members.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">{calendar?.is_public ? 'Aberta para todos com acesso à Agenda.' : 'Ainda não compartilhada.'}</li>}
+                {members.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">(calendar?.is_public ? 'Aberta para todos: quem tem acesso à Agenda vê os eventos (sem editar).' : 'Ainda não compartilhada: só você vê esta agenda.')</li>}
                 {members.map((m) => (
                   <li key={m.user_id} className="px-3 py-2 flex flex-wrap items-center gap-2 text-sm">
                     <span className="flex-1 min-w-[8rem] truncate">{userLabel(byId.get(m.user_id))}{m.user_id === meId ? ' (você)' : ''}</span>

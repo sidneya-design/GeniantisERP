@@ -697,7 +697,7 @@ export const Agenda: React.FC = () => {
     );
   };
 
-  const calSub = (c: AgendaCalendar) => (c.is_personal ? (c.owner_id === meId ? 'Pessoal' : `Pessoal de ${c.owner_name || 'outra pessoa'}`) : c.is_public ? 'Aberta para todos' : c.owner_id === meId ? undefined : `de ${c.owner_name || 'Sistema'}`);
+  const calSub = (c: AgendaCalendar) => (c.is_personal ? (c.owner_id === meId ? 'Pessoal' : `Pessoal de ${c.owner_name || 'outra pessoa'}`) : c.is_public ? '🌐 Aberta para todos' : c.owner_id === meId ? undefined : `de ${c.owner_name || 'Sistema'}`);
 
   const SectionHeader: React.FC<{ id: string; title: string; action?: React.ReactNode; info?: React.ReactNode }> = ({ id, title, action, info }) => {
     const open = !collapsed.has(id);
@@ -774,7 +774,7 @@ export const Agenda: React.FC = () => {
             title="Outras agendas"
             info={
               <>
-                <p><strong>Agendas de outras pessoas que você acompanha:</strong> as que compartilharam com você e as <strong>abertas para todos</strong>, como a Geral.</p>
+                <p><strong>Agendas de outras pessoas que você acompanha:</strong> as que alguém <strong>compartilhou com você</strong> e, se houver, as marcadas como <strong>Aberta para todos</strong> (nessas, sem compartilhamento, você só vê). Para alguém ver a sua, compartilhe pela engrenagem.</p>
                 <p>O que você pode fazer depende do acesso que recebeu: <strong>Ver</strong>, <strong>Editar eventos</strong> ou <strong>Gerenciar</strong>. A engrenagem mostra seu acesso e tem a opção de sair da agenda.</p>
                 <p><strong>Convites e atribuições</strong> são eventos para os quais você foi convidado e atividades em que você é o responsável, de agendas que você não acompanha.</p>
               </>
@@ -1324,6 +1324,7 @@ export const Agenda: React.FC = () => {
           calendar={settings.calendar}
           users={users}
           meId={meId}
+          // Abrir para todos é exceção: só quem tem Agenda › Excluir
           canPublic={agendaAdmin}
           isAdmin={profile?.role === 'admin'}
           colorSuggestions={colorSuggestions}
