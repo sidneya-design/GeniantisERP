@@ -496,11 +496,12 @@ export const AgendaService = {
     }
     if (can('birthdays') || can('employees')) {
       run('Funcionários', async () => {
-        const { data, error } = await supabase.from('employees').select('id, full_name, preferential_name, birth_date, admission_date, status, department_name').neq('status', 'desligado');
+        const { data, error } = await supabase.from('employees').select('*').neq('status', 'desligado');
         if (error) throw error;
         for (const e of data || []) {
           const name = e.preferential_name || e.full_name;
-          if (e.birth_date) {
+          // Terceiros não entram nos aniversariantes
+          if (e.birth_date && !e.is_third_party) {
             for (const o of yearlyDates(e.birth_date, from, to)) {
               items.push({ key: `niver-${e.id}-${o.date}`, layer: 'aniversarios', title: `Aniversário de ${name}`, date: o.date, endDate: o.date, color: 'rosa', subtitle: e.department_name || undefined, link: can('birthdays') ? '/aniversariantes' : '/funcionarios' });
             }

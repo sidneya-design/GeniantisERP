@@ -61,8 +61,10 @@ export const Birthdays: React.FC = () => {
     EmployeeService.getEmployees()
       .then((data) => {
         if (!active) return;
-        setEmployees(data);
-        syncIframeSession(data);
+        // Terceiros não entram nos aniversariantes
+        const staff = data.filter((e) => !e.is_third_party);
+        setEmployees(staff);
+        syncIframeSession(staff);
       })
       .catch((error) => console.error('Erro ao carregar aniversariantes do cadastro central:', error));
 

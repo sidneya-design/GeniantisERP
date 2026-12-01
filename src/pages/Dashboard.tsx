@@ -66,7 +66,8 @@ export const Dashboard: React.FC = () => {
           setEmployees({
             active: list.filter((e) => e.status === 'ativo').length,
             away: list.filter((e) => e.status === 'afastado').length,
-            birthdays: visible.filter((e) => e.birth_date?.slice(5, 7) === monthNum).length,
+            // Terceiros não entram nos aniversariantes
+            birthdays: visible.filter((e) => !e.is_third_party && e.birth_date?.slice(5, 7) === monthNum).length,
           });
         })
         .catch((e) => console.error('Dashboard (funcionários):', e));

@@ -184,10 +184,10 @@ async function obterFuncionariosERP() {
   // Chaves legadas (JWT) também precisam ir no Authorization
   if (chave.startsWith('eyJ')) headers.Authorization = `Bearer ${chave}`;
 
-  const res = await fetch(
-    `${url}/rest/v1/employees?select=id,full_name,preferential_name,email,birth_date,status&status=neq.desligado&birth_date=not.is.null`,
-    { headers }
-  );
+  // Terceiros não entram nos aniversariantes (antes da migration 061 a coluna não existe: busca sem o filtro)
+  const base = `${url}/rest/v1/employees?select=id,full_name,preferential_name,email,birth_date,status&status=neq.desligado&birth_date=not.is.null`;
+  let res = await fetch(`${base}&is_third_party=is.false`, { headers });
+  if (res.status === 400) res = await fetch(base, { headers });
   if (!res.ok) {
     throw new Error(`Falha ao ler funcionários no Supabase (HTTP ${res.status}): ${await res.text()}`);
   }

@@ -267,9 +267,10 @@ export const EmployeeService = {
       }
 
       // Remove da lista de aniversariantes qualquer funcionário que foi desligado/desativado
+      // Desligados e terceiros saem dos contatos de aniversário
       const terminatedEmails = new Set(
         employees
-          .filter(e => e.status === 'desligado')
+          .filter(e => e.status === 'desligado' || e.is_third_party)
           .map(e => e.email.toLowerCase())
       );
 
@@ -277,7 +278,7 @@ export const EmployeeService = {
         (c: any) => !c.email || !terminatedEmails.has(c.email.toLowerCase())
       );
 
-      const activeEmployees = employees.filter(e => e.status !== 'desligado');
+      const activeEmployees = employees.filter(e => e.status !== 'desligado' && !e.is_third_party);
 
       activeEmployees.forEach(emp => {
         if (!emp.birth_date) return;

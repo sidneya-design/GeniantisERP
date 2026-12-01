@@ -750,8 +750,10 @@ export const Employees: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, birth_date: e.target.value })}
                     className="w-full px-3 py-2 border border-rose-300 bg-rose-50/40 rounded-lg text-sm focus:ring-2 focus:ring-rose-500"
                   />
-                  <span className="text-[11px] text-rose-600 mt-0.5 block">
-                    Sincroniza automaticamente com o ParabénsFlow.
+                  <span className={`text-[11px] mt-0.5 block ${formData.is_third_party ? 'text-slate-500' : 'text-rose-600'}`}>
+                    {formData.is_third_party
+                      ? 'Terceiros não entram na lista de aniversariantes nem recebem o e-mail de parabéns.'
+                      : 'Sincroniza automaticamente com o ParabénsFlow.'}
                   </span>
                 </div>
 
