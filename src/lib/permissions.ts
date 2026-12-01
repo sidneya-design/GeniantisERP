@@ -18,6 +18,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     reports: { canView: true, canEdit: true, canDelete: true },
     timesheet: { canView: true, canEdit: true, canDelete: true },
     agenda: { canView: true, canEdit: true, canDelete: true },
+    projects: { canView: true, canEdit: true, canDelete: true },
     finance: { canView: true, canEdit: true, canDelete: true },
     logs: { canView: true, canEdit: false, canDelete: false },
     settings: { canView: true, canEdit: true, canDelete: true },
@@ -39,6 +40,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     reports: { canView: true, canEdit: false, canDelete: false },
     timesheet: { canView: true, canEdit: false, canDelete: false },
     agenda: { canView: true, canEdit: true, canDelete: false },
+    projects: { canView: true, canEdit: true, canDelete: false },
     finance: { canView: true, canEdit: false, canDelete: false },
     logs: { canView: false, canEdit: false, canDelete: false },
     settings: { canView: false, canEdit: false, canDelete: false },
@@ -60,6 +62,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     reports: { canView: true, canEdit: false, canDelete: false },
     timesheet: { canView: false, canEdit: false, canDelete: false },
     agenda: { canView: true, canEdit: true, canDelete: false },
+    projects: { canView: true, canEdit: true, canDelete: false },
     finance: { canView: false, canEdit: false, canDelete: false },
     logs: { canView: false, canEdit: false, canDelete: false },
     settings: { canView: false, canEdit: false, canDelete: false },
@@ -81,6 +84,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     reports: { canView: true, canEdit: false, canDelete: false },
     timesheet: { canView: true, canEdit: true, canDelete: true },
     agenda: { canView: true, canEdit: true, canDelete: false },
+    projects: { canView: true, canEdit: true, canDelete: false },
     finance: { canView: true, canEdit: false, canDelete: false },
     logs: { canView: false, canEdit: false, canDelete: false },
     settings: { canView: false, canEdit: false, canDelete: false },
@@ -101,6 +105,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     reports: { canView: true, canEdit: false, canDelete: false },
     timesheet: { canView: false, canEdit: false, canDelete: false },
     agenda: { canView: false, canEdit: false, canDelete: false },
+    projects: { canView: false, canEdit: false, canDelete: false },
     finance: { canView: false, canEdit: false, canDelete: false },
     logs: { canView: false, canEdit: false, canDelete: false },
     settings: { canView: false, canEdit: false, canDelete: false },
@@ -121,6 +126,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     reports: { canView: true, canEdit: false, canDelete: false },
     timesheet: { canView: false, canEdit: false, canDelete: false },
     agenda: { canView: false, canEdit: false, canDelete: false },
+    projects: { canView: false, canEdit: false, canDelete: false },
     finance: { canView: false, canEdit: false, canDelete: false },
     logs: { canView: false, canEdit: false, canDelete: false },
     settings: { canView: false, canEdit: false, canDelete: false },
@@ -142,6 +148,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     reports: { canView: false, canEdit: false, canDelete: false },
     timesheet: { canView: false, canEdit: false, canDelete: false },
     agenda: { canView: false, canEdit: false, canDelete: false },
+    projects: { canView: true, canEdit: false, canDelete: false },
     finance: { canView: false, canEdit: false, canDelete: false },
     logs: { canView: false, canEdit: false, canDelete: false },
     settings: { canView: false, canEdit: false, canDelete: false },
@@ -182,7 +189,12 @@ export const LEVEL_LABEL: Record<PermissionLevel, string> = {
 export const ADMIN_ONLY_MODULES: ModuleKey[] = ['logs', 'settings'];
 
 /** Módulos que aparecem nos blocos de liberação, na ordem do menu */
-export const MODULE_CATALOG: { key: ModuleKey; label: string; description: string; levelLabels?: Partial<Record<PermissionLevel, string>> }[] = [
+export const MODULE_CATALOG: {
+  key: ModuleKey; label: string; description: string;
+  levelLabels?: Partial<Record<PermissionLevel, string>>;
+  /** Maior nível que faz diferença no módulo (acima disso é igual) */
+  maxLevel?: PermissionLevel;
+}[] = [
   { key: 'overview', label: 'Visão Geral', description: 'Painel inicial com resumos e alertas' },
   { key: 'employees', label: 'Funcionários', description: 'Cadastro de colaboradores' },
   { key: 'assets', label: 'Ativos de TI', description: 'Equipamentos e inventário' },
@@ -204,6 +216,13 @@ export const MODULE_CATALOG: { key: ModuleKey; label: string; description: strin
   {
     key: 'agenda', label: 'Agenda',
     description: 'Ver: agenda pessoal e agendas abertas · Editar: cria agendas e edita as abertas · Excluir: cria agendas abertas e administra as compartilhadas',
+  },
+  {
+    key: 'projects', label: 'Projetos',
+    description: 'Abre o módulo e vê só os projetos em que foi liberado (a liberação é feita em cada projeto) · Criar: também cria projetos novos',
+    levelLabels: { 1: 'Abrir', 2: 'Criar', 3: 'Criar' },
+    // No banco, o nível 3 não dá nada além do 2 (ver todos os projetos é só do Admin)
+    maxLevel: 2,
   },
   { key: 'reports', label: 'Relatórios', description: 'Relatórios de cada módulo liberado' },
 ];

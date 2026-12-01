@@ -32,3 +32,6 @@ dist-ssr
 # Netlify
 .netlify
 
+
+# Planilhas de trabalho com dados pessoais (repositório público)
+/Controle GHESTA.xlsx

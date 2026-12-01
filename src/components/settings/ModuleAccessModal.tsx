@@ -77,7 +77,10 @@ export const ModuleAccessModal: React.FC<{
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {MODULE_CATALOG.map((m) => {
               const level = levels[m.key];
-              const isDefault = level === defaults[m.key];
+              const max = m.maxLevel ?? 3;
+              const cap = (n: number) => Math.min(n, max);
+              const options = LEVELS.filter((l) => l <= max);
+              const isDefault = cap(level) === cap(defaults[m.key]);
               return (
                 <div key={m.key} className={`rounded-xl border p-3.5 space-y-2.5 ${isDefault ? 'border-slate-200' : 'border-amber-300 bg-amber-50/40'}`}>
                   <div className="flex items-start justify-between gap-2">
@@ -93,13 +96,14 @@ export const ModuleAccessModal: React.FC<{
                       </button>
                     )}
                   </div>
-                  <div className="grid grid-cols-4 rounded-lg border border-slate-200 overflow-hidden text-[11px] font-semibold">
-                    {LEVELS.map((l) => (
+                  <div className={`grid ${options.length === 3 ? 'grid-cols-3' : 'grid-cols-4'} rounded-lg border border-slate-200 overflow-hidden text-[11px] font-semibold`}>
+                    {options.map((l) => (
                       <button
                         key={l}
                         type="button"
-                        onClick={() => setLevels({ ...levels, [m.key]: l })}
-                        className={`px-1 py-1.5 transition-colors ${level === l ? LEVEL_STYLE[l] : 'bg-white text-slate-600 hover:bg-slate-50'} ${l > 0 ? 'border-l border-slate-200' : ''}`}
+                        // Escolher o mesmo efeito do padrão volta ao padrão (não vira ajuste)
+                        onClick={() => setLevels({ ...levels, [m.key]: l === cap(defaults[m.key]) ? defaults[m.key] : l })}
+                        className={`px-1 py-1.5 transition-colors ${cap(level) === l ? LEVEL_STYLE[l] : 'bg-white text-slate-600 hover:bg-slate-50'} ${l > 0 ? 'border-l border-slate-200' : ''}`}
                       >
                         {levelLabel(m.key, l)}
                       </button>

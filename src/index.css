@@ -43,3 +43,23 @@
     background: transparent;
   }
 }
+
+/* Rolagem um pouco mais grossa nas tabelas grandes (Gantt e planilha dos projetos) */
+@layer base {
+  .scroll-roomy::-webkit-scrollbar {
+    width: 13px;
+    height: 13px;
+  }
+  .scroll-roomy::-webkit-scrollbar-thumb {
+    border-width: 3px;
+    background-color: #b6c2d1;
+  }
+  .scroll-roomy::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+  }
+  @supports (-moz-appearance: none) {
+    .scroll-roomy {
+      scrollbar-width: auto;
+    }
+  }
+}

@@ -1,0 +1,28 @@
+-- Desfaz as migrations 20261130000055, 056 e 057 de Projetos (APAGA todos os projetos, tarefas e atividades semanais).
+DROP FUNCTION IF EXISTS public.project_task_set_progress(UUID, INTEGER);
+DROP FUNCTION IF EXISTS public.project_members_list(UUID);
+DROP FUNCTION IF EXISTS public.project_users();
+DROP FUNCTION IF EXISTS public.project_people();
+DROP FUNCTION IF EXISTS public.project_my_projects();
+DROP FUNCTION IF EXISTS public.project_create(TEXT, TEXT, TEXT, TEXT, TEXT, DATE, DATE);
+DROP TABLE IF EXISTS public.project_weekly_assignees;
+DROP TABLE IF EXISTS public.project_weekly_items;
+DROP TABLE IF EXISTS public.project_task_links;
+DROP TABLE IF EXISTS public.project_task_teams;
+DROP TABLE IF EXISTS public.project_task_assignees;
+DROP TABLE IF EXISTS public.project_tasks;
+DROP TABLE IF EXISTS public.project_teams;
+DROP TABLE IF EXISTS public.project_phases;
+DROP TABLE IF EXISTS public.project_members;
+DROP TABLE IF EXISTS public.projects;
+DROP FUNCTION IF EXISTS public.project_weekly_can_edit(UUID);
+DROP FUNCTION IF EXISTS public.project_task_level(UUID);
+DROP FUNCTION IF EXISTS public.project_level(UUID);
+DROP FUNCTION IF EXISTS public.project_tasks_guard();
+DROP FUNCTION IF EXISTS public.project_links_guard();
+DROP FUNCTION IF EXISTS public.project_weekly_guard();
+DROP FUNCTION IF EXISTS public.project_task_assignee_guard();
+DROP FUNCTION IF EXISTS public.project_weekly_assignee_guard();
+DROP FUNCTION IF EXISTS public.project_is_assignable(UUID, UUID);
+DELETE FROM public.user_module_permissions WHERE module = 'projects';
+DELETE FROM public.role_module_defaults WHERE module = 'projects';

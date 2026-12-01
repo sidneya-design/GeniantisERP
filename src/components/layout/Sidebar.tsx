@@ -24,6 +24,7 @@ import {
   Fingerprint,
   CalendarClock,
   CalendarDays,
+  FolderKanban,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -69,6 +70,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed: collapsedProp, onTo
     { name: 'Comunicados', path: '/comunicados', icon: Send, moduleKey: 'communications' },
     { name: 'Termos de imagem', path: '/termos', icon: FileSignature, moduleKey: 'documents' },
     { name: 'Agenda', path: '/agenda', icon: CalendarDays, moduleKey: 'agenda' },
+    { name: 'Projetos', path: '/projetos', icon: FolderKanban, moduleKey: 'projects' },
     { name: 'Controle de Ponto', path: '/ponto', icon: CalendarClock, visible: canAccess('timesheet') || managedDepartments.length > 0 },
     { name: 'Relatórios', path: '/relatorios', icon: FileBarChart2, moduleKey: 'reports' },
     { name: 'Usuários', path: '/usuarios', icon: UserCog, moduleKey: 'settings' },

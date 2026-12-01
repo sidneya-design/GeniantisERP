@@ -28,6 +28,8 @@ import { ResetPassword } from './pages/ResetPassword';
 import { MyTimesheet } from './pages/MyTimesheet';
 import { Timesheet } from './pages/Timesheet';
 import { Agenda } from './pages/Agenda';
+import { Projects } from './pages/Projects';
+import { ProjectDetail } from './pages/ProjectDetail';
 
 export const App: React.FC = () => {
   return (
@@ -36,6 +38,15 @@ export const App: React.FC = () => {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/redefinir-senha" element={<ResetPassword />} />
+          {/* Gantt em tela cheia (abre em outra aba, sem o menu do ERP) */}
+          <Route
+            path="/projetos/:id/gantt"
+            element={
+              <ProtectedRoute moduleKey="projects">
+                <ProjectDetail fullscreen />
+              </ProtectedRoute>
+            }
+          />
 
           <Route
             path="/"
@@ -184,6 +195,23 @@ export const App: React.FC = () => {
               element={
                 <ProtectedRoute moduleKey="agenda">
                   <Agenda />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="projetos"
+              element={
+                <ProtectedRoute moduleKey="projects">
+                  <Projects />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="projetos/:id"
+              element={
+                <ProtectedRoute moduleKey="projects">
+                  <ProjectDetail />
                 </ProtectedRoute>
               }
             />
