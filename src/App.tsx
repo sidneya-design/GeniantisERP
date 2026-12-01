@@ -34,8 +34,10 @@ import { ProjectDetail } from './pages/ProjectDetail';
 
 /** Meu Ponto: o perfil externo (terceiros) não usa o controle de ponto */
 const OwnTimesheetRoute: React.FC = () => {
-  const { profile } = useAuth();
+  const { profile, canAccess } = useAuth();
   if (profile?.role === 'externo') return <Navigate to="/projetos" replace />;
+  // Meu Ponto desligado para a pessoa em Usuários › Módulos
+  if (!canAccess('my_timesheet')) return <Navigate to={canAccess('projects') ? '/projetos' : '/perfil'} replace />;
   return <MyTimesheet />;
 };
 

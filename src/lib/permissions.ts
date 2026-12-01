@@ -17,6 +17,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     documents: { canView: true, canEdit: true, canDelete: true },
     reports: { canView: true, canEdit: true, canDelete: true },
     timesheet: { canView: true, canEdit: true, canDelete: true },
+    // Meu Ponto: desligado por padrão; o Admin libera por pessoa em Usuários › Módulos
+    my_timesheet: { canView: true, canEdit: false, canDelete: false },
     agenda: { canView: true, canEdit: true, canDelete: true },
     projects: { canView: true, canEdit: true, canDelete: true },
     finance: { canView: true, canEdit: true, canDelete: true },
@@ -39,6 +41,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     documents: { canView: true, canEdit: true, canDelete: false },
     reports: { canView: true, canEdit: false, canDelete: false },
     timesheet: { canView: true, canEdit: false, canDelete: false },
+    // Meu Ponto: desligado por padrão; o Admin libera por pessoa em Usuários › Módulos
+    my_timesheet: { canView: false, canEdit: false, canDelete: false },
     agenda: { canView: true, canEdit: true, canDelete: false },
     projects: { canView: true, canEdit: true, canDelete: false },
     finance: { canView: true, canEdit: false, canDelete: false },
@@ -61,6 +65,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     documents: { canView: true, canEdit: false, canDelete: false },
     reports: { canView: true, canEdit: false, canDelete: false },
     timesheet: { canView: false, canEdit: false, canDelete: false },
+    // Meu Ponto: desligado por padrão; o Admin libera por pessoa em Usuários › Módulos
+    my_timesheet: { canView: false, canEdit: false, canDelete: false },
     agenda: { canView: true, canEdit: true, canDelete: false },
     projects: { canView: true, canEdit: true, canDelete: false },
     finance: { canView: false, canEdit: false, canDelete: false },
@@ -83,6 +89,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     documents: { canView: true, canEdit: true, canDelete: false },
     reports: { canView: true, canEdit: false, canDelete: false },
     timesheet: { canView: true, canEdit: true, canDelete: true },
+    // Meu Ponto: desligado por padrão; o Admin libera por pessoa em Usuários › Módulos
+    my_timesheet: { canView: false, canEdit: false, canDelete: false },
     agenda: { canView: true, canEdit: true, canDelete: false },
     projects: { canView: true, canEdit: true, canDelete: false },
     finance: { canView: true, canEdit: false, canDelete: false },
@@ -104,6 +112,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     documents: { canView: false, canEdit: false, canDelete: false },
     reports: { canView: true, canEdit: false, canDelete: false },
     timesheet: { canView: false, canEdit: false, canDelete: false },
+    // Meu Ponto: desligado por padrão; o Admin libera por pessoa em Usuários › Módulos
+    my_timesheet: { canView: false, canEdit: false, canDelete: false },
     agenda: { canView: false, canEdit: false, canDelete: false },
     projects: { canView: false, canEdit: false, canDelete: false },
     finance: { canView: false, canEdit: false, canDelete: false },
@@ -125,6 +135,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     documents: { canView: false, canEdit: false, canDelete: false },
     reports: { canView: true, canEdit: false, canDelete: false },
     timesheet: { canView: false, canEdit: false, canDelete: false },
+    // Meu Ponto: desligado por padrão; o Admin libera por pessoa em Usuários › Módulos
+    my_timesheet: { canView: false, canEdit: false, canDelete: false },
     agenda: { canView: false, canEdit: false, canDelete: false },
     projects: { canView: false, canEdit: false, canDelete: false },
     finance: { canView: false, canEdit: false, canDelete: false },
@@ -147,6 +159,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     documents: { canView: false, canEdit: false, canDelete: false },
     reports: { canView: false, canEdit: false, canDelete: false },
     timesheet: { canView: false, canEdit: false, canDelete: false },
+    // Meu Ponto: desligado por padrão; o Admin libera por pessoa em Usuários › Módulos
+    my_timesheet: { canView: false, canEdit: false, canDelete: false },
     agenda: { canView: false, canEdit: false, canDelete: false },
     projects: { canView: true, canEdit: false, canDelete: false },
     finance: { canView: false, canEdit: false, canDelete: false },
@@ -169,6 +183,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<ModuleKey, ModulePermissi
     documents: { canView: false, canEdit: false, canDelete: false },
     reports: { canView: false, canEdit: false, canDelete: false },
     timesheet: { canView: false, canEdit: false, canDelete: false },
+    // Meu Ponto: desligado por padrão; o Admin libera por pessoa em Usuários › Módulos
+    my_timesheet: { canView: false, canEdit: false, canDelete: false },
     agenda: { canView: false, canEdit: false, canDelete: false },
     projects: { canView: true, canEdit: false, canDelete: false },
     finance: { canView: false, canEdit: false, canDelete: false },
@@ -231,6 +247,12 @@ export const MODULE_CATALOG: {
   { key: 'banners', label: 'Banners & Avisos', description: 'Banners A4 para imprimir' },
   { key: 'communications', label: 'Comunicados', description: 'E-mails para os funcionários' },
   { key: 'documents', label: 'Termos de imagem', description: 'Licença de uso de imagem: assinaturas e texto' },
+  {
+    key: 'my_timesheet', label: 'Meu Ponto',
+    description: 'Desligado para todos até ser liberado aqui · Bate ponto: marca o próprio ponto, vê espelho e banco de horas e pede ajustes, folgas e férias (precisa de cadastro de funcionário)',
+    levelLabels: { 1: 'Bate ponto' },
+    maxLevel: 1,
+  },
   {
     key: 'timesheet', label: 'Controle de Ponto',
     description: 'Ver: espelhos de todos · Aprovar: + pedidos (chefe de setor) · Gerenciar: + jornadas, feriados, marcações e banco (RH)',

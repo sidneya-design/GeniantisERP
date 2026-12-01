@@ -54,6 +54,7 @@ export type ModuleKey =
   | 'documents'
   | 'reports'
   | 'timesheet'
+  | 'my_timesheet'
   | 'agenda'
   | 'projects'
   | 'finance'
