@@ -81,6 +81,13 @@ export const ProjectDetail: React.FC<{ fullscreen?: boolean }> = ({ fullscreen =
 
   useEffect(() => { load(); }, [load]);
 
+  // Tempo real: quando alguém muda o projeto, recarrega em silêncio (o banco só avisa do que a pessoa pode ver)
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    if (!id) return;
+    return ProjectService.subscribe(id, () => load(true), setLive);
+  }, [id, load]);
+
   const update = useCallback((patch: Partial<ProjectData>) => setData((d) => (d ? { ...d, ...patch } : d)), []);
 
   const stats = useMemo(() => {
@@ -203,6 +210,10 @@ export const ProjectDetail: React.FC<{ fullscreen?: boolean }> = ({ fullscreen =
             <t.icon className="w-4 h-4" /> {t.label}
           </button>
         ))}
+        <span className={`ml-auto self-center shrink-0 inline-flex items-center gap-1.5 px-2 text-[11px] ${live ? 'text-emerald-700' : 'text-slate-400'}`}
+          title={live ? 'As mudanças de outras pessoas aparecem sozinhas' : 'Sem atualização automática no momento: recarregue para ver mudanças de outras pessoas'}>
+          <span className={`w-2 h-2 rounded-full ${live ? 'bg-emerald-500' : 'bg-slate-300'}`} /> {live ? 'Ao vivo' : 'Offline'}
+        </span>
       </div>
 
       {tab === 'painel' && <DashboardView data={data} />}

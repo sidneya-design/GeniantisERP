@@ -79,7 +79,36 @@ async function insertChunks(table: string, rows: Record<string, unknown>[]) {
   }
 }
 
+/** Tabelas com project_id (o filtro vai direto no tempo real) e tabelas filhas (o RLS já limita ao que a pessoa vê) */
+const LIVE_WITH_PROJECT = ['project_tasks', 'project_phases', 'project_teams', 'project_task_links', 'project_weekly_items', 'project_members'];
+const LIVE_CHILDREN = ['project_task_assignees', 'project_task_teams', 'project_weekly_assignees', 'project_team_members'];
+
 export const ProjectService = {
+  /**
+   * Escuta as mudanças do projeto em tempo real. Chama onChange (agrupado em ~1 s) quando alguém altera algo,
+   * e onStatus quando a conexão abre ou cai. Devolve a função para parar de escutar.
+   */
+  subscribe(projectId: string, onChange: () => void, onStatus?: (live: boolean) => void): () => void {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const bump = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(onChange, 1000);
+    };
+    let channel = supabase.channel(`projeto-${projectId}`);
+    channel = channel.on('postgres_changes', { event: '*', schema: 'public', table: 'projects', filter: `id=eq.${projectId}` }, bump);
+    for (const table of LIVE_WITH_PROJECT) {
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `project_id=eq.${projectId}` }, bump);
+    }
+    for (const table of LIVE_CHILDREN) {
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, bump);
+    }
+    channel.subscribe((status) => onStatus?.(status === 'SUBSCRIBED'));
+    return () => {
+      if (timer) clearTimeout(timer);
+      supabase.removeChannel(channel);
+    };
+  },
+
   // ---------- Projetos ----------
   async list(): Promise<ProjectSummary[]> {
     const { data, error } = await supabase.rpc('project_my_projects');
