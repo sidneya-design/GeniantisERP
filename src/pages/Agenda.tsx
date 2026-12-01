@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, AlignLeft, BellRing, CalendarDays, CheckSquare, ChevronDown, Clock, ExternalLink, Info, Loader2, MapPin, Menu, PanelLeft, Pencil, Plus, Repeat, Settings, Settings2, Trash2, User, Users, Video, X } from 'lucide-react';
+import {
+  AlertTriangle, AlignLeft, CalendarDays, CheckSquare, Clock, ExternalLink, Loader2, MapPin, PanelLeft, Pencil, Plus, Repeat,
+  BellRing, ChevronDown, Info, Menu, Settings2, Trash2, User, Users, Video, X,
+} from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useConfirm } from '../components/common/ConfirmDialog';
 import { CalendarSettings, ColorLabelsEditor, ColorPicker, inputCls, Sheet, userLabel } from '../components/agenda/AgendaDialogs';
@@ -686,8 +689,8 @@ export const Agenda: React.FC = () => {
           </span>
         </label>
         {onSettings && (
-          <button type="button" onClick={onSettings} className="p-1.5 mr-0.5 rounded-full text-slate-500 hover:text-slate-800 hover:bg-white" aria-label={settingsIcon === 'edit' ? `Editar ${label}` : `Compartilhar e configurar ${label}`} title={settingsIcon === 'edit' ? 'Editar nome e cor' : 'Compartilhar e configurar esta agenda'}>
-            {settingsIcon === 'edit' ? <Pencil className="w-4 h-4" /> : <Settings className="w-4 h-4" />}
+          <button type="button" onClick={onSettings} className="p-1.5 mr-0.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-white lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100" aria-label={settingsIcon === 'edit' ? `Editar ${label}` : `Configurar ${label}`} title={settingsIcon === 'edit' ? 'Editar nome e cor' : undefined}>
+            {settingsIcon === 'edit' ? <Pencil className="w-4 h-4" /> : <Settings2 className="w-4 h-4" />}
           </button>
         )}
       </li>
@@ -771,7 +774,7 @@ export const Agenda: React.FC = () => {
             title="Outras agendas"
             info={
               <>
-                <p><strong>Agendas de outras pessoas que você acompanha:</strong> as que alguém <strong>compartilhou com você</strong> e, se houver, as marcadas como <strong>Aberta para todos</strong> (nessas, sem compartilhamento, você só vê). Para alguém ver a sua, clique na engrenagem (⚙) ao lado do nome dela, em <strong>Minhas agendas</strong>, e adicione a pessoa em Compartilhamento.</p>
+                <p><strong>Agendas de outras pessoas que você acompanha:</strong> as que alguém <strong>compartilhou com você</strong> e, se houver, as marcadas como <strong>Aberta para todos</strong> (nessas, sem compartilhamento, você só vê). Para alguém ver a sua, compartilhe pela engrenagem.</p>
                 <p>O que você pode fazer depende do acesso que recebeu: <strong>Ver</strong>, <strong>Editar eventos</strong> ou <strong>Gerenciar</strong>. A engrenagem mostra seu acesso e tem a opção de sair da agenda.</p>
                 <p><strong>Convites e atribuições</strong> são eventos para os quais você foi convidado e atividades em que você é o responsável, de agendas que você não acompanha.</p>
               </>
