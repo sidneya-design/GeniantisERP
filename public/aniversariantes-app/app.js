@@ -1702,6 +1702,18 @@ function bannerFrameSVG(cor, index) {
   return '';
 }
 
+
+// Ajuste de tamanho por fonte do banner (1 = tamanho original)
+const ESCALA_FONTE_BANNER = {
+  "'Great Vibes', cursive": 1.05,
+  "'Satisfy', cursive": 0.95,
+  "'Lobster', cursive": 0.85,
+  "'Playfair Display', serif": 0.82,
+  "'Fredoka', sans-serif": 0.8,
+  "'Amatic SC', cursive": 1.1,
+  "'Poppins', sans-serif": 0.75,
+};
+
 function renderizarBanner() {
   const page = document.getElementById('bannerPage');
   if (!page) return;
@@ -1752,6 +1764,8 @@ function renderizarBanner() {
     <div class="banner-balloon" style="top: 942px; right: 252px;">${bannerBalaoSVG()}</div>` : '';
 
   page.style.setProperty('--banner-font', cfg.fonte);
+  // Fontes de bloco ocupam mais espaço que as manuscritas no mesmo tamanho: cada uma tem seu ajuste
+  page.style.setProperty('--banner-font-scale', String(ESCALA_FONTE_BANNER[cfg.fonte] || 1));
   page.style.setProperty('--names-color', cfg.corNomes);
   page.style.setProperty('--banner-page-width', `${formato.pageWidth}px`);
   page.style.setProperty('--banner-page-height', `${formato.pageHeight}px`);

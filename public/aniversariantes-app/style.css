@@ -801,12 +801,12 @@ tr:hover td {
 
 .banner-title .t1,
 .banner-title .t2 {
-  font-size: 62px;
+  font-size: calc(62px * var(--banner-font-scale, 1));
   font-weight: 700;
 }
 
 .banner-title .lig {
-  font-size: 32px;
+  font-size: calc(32px * var(--banner-font-scale, 1));
   font-style: italic;
   font-weight: 600;
 }
@@ -865,8 +865,8 @@ tr:hover td {
   left: 50%;
   transform: translate(-50%, -50%);
   color: white;
-  font-family: 'Dancing Script', cursive;
-  font-size: 1.55rem;
+  font-family: var(--banner-font, 'Dancing Script', cursive);
+  font-size: calc(1.55rem * var(--banner-font-scale, 1));
   padding: 2px 32px;
   white-space: nowrap;
   display: flex;
@@ -893,8 +893,8 @@ tr:hover td {
   justify-content: center;
   height: 100%;
   color: var(--names-color);
-  font-family: 'Dancing Script', cursive;
-  font-size: 20px;
+  font-family: var(--banner-font, 'Dancing Script', cursive);
+  font-size: calc(20px * var(--banner-font-scale, 1));
   font-weight: 400;
   line-height: 1.48;
   text-align: center;
@@ -943,12 +943,12 @@ tr:hover td {
 }
 
 .month-names.medium {
-  font-size: 18px;
+  font-size: calc(18px * var(--banner-font-scale, 1));
   line-height: 1.35;
 }
 
 .month-names.dense {
-  font-size: 15px;
+  font-size: calc(15px * var(--banner-font-scale, 1));
   line-height: 1.25;
 }
 
