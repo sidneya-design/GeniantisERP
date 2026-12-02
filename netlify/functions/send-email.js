@@ -6,7 +6,7 @@
 //   broadcast_sender — endereço da conta que envia os comunicados (sem senha)
 //   broadcast_test  — comunicado de teste para quem está montando (quem envia Comunicados)
 //   broadcast_batch — envia o próximo lote de um comunicado (quem envia Comunicados)
-//   agenda_notify   — envia por e-mail os avisos da agenda que a própria pessoa gerou (quem usa a Agenda)
+//   agenda_notify   — envia por e-mail os avisos (Agenda e Projetos) que a própria pessoa gerou (quem usa a Agenda ou Projetos)
 //   agenda_external_invite — convite por e-mail aos convidados de fora do ERP (quem edita o evento)
 
 const { usuarioDaRequisicao, temModulo, enviarTeste, enviarTermo, enviarTermoImagem, processarAlertas, enviarComunicadoTeste, enviarLoteComunicado, remetenteComunicados, enviarAvisosAgenda, enviarConvitesExternos } = require('./utils/erpEmail');
@@ -74,7 +74,8 @@ exports.handler = async (event) => {
         return resposta(200, await enviarLoteComunicado(sessao, String(body.communication_id), { retryFailed: !!body.retry_failed }));
       }
       case 'agenda_notify': {
-        if (!(await temModulo(sessao, 'agenda', 1))) return resposta(403, { error: 'Sem acesso à agenda.' });
+        // Só manda os avisos que a própria pessoa gerou nos últimos minutos (ver enviarAvisosAgenda)
+        if (!(await temModulo(sessao, 'agenda', 1)) && !(await temModulo(sessao, 'projects', 1))) return resposta(403, { error: 'Sem acesso.' });
         return resposta(200, await enviarAvisosAgenda(sessao));
       }
       case 'agenda_external_invite': {

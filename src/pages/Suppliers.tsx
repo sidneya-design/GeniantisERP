@@ -3,10 +3,11 @@ import {
   AlertCircle, AlertTriangle, Building2, CheckCircle2, ExternalLink, FileText, Mail, Pencil, Phone, Plus, Search, Trash2, UserPlus, X,
 } from 'lucide-react';
 import { usePermission } from '../lib/usePermission';
+import { SupplierAccesses } from '../components/suppliers/SupplierAccesses';
 import { daysUntil, noticeDeadline, SupplierService } from '../services/supplierService';
 import { brl, formatDate } from '../services/subscriptionService';
 import {
-  CONTRACT_STATUS_LABEL, ContractStatus, Supplier, SUPPLIER_CATEGORY_LABEL, SupplierCategory, SupplierContract,
+  CONTRACT_STATUS_LABEL, ContractStatus, Supplier, SupplierAccess, SUPPLIER_CATEGORY_LABEL, SupplierCategory, SupplierContract,
   SupplierContractInput, SupplierInput,
 } from '../types/supplier';
 
@@ -67,6 +68,8 @@ function contractWarnings(c: SupplierContract): string[] {
 
 export const Suppliers: React.FC = () => {
   const { canEdit, canDelete } = usePermission('suppliers');
+  const passwordPerm = usePermission('supplier_passwords');
+  const [accesses, setAccesses] = useState<SupplierAccess[]>([]);
 
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [contracts, setContracts] = useState<SupplierContract[]>([]);
@@ -104,6 +107,23 @@ export const Suppliers: React.FC = () => {
   };
 
   useEffect(() => { load(); }, []);
+
+  // Acessos (logins dos portais): só para quem tem "Senhas de fornecedores"
+  const loadAccesses = async () => {
+    if (!passwordPerm.canView) { setAccesses([]); return; }
+    try {
+      setAccesses(await SupplierService.listAccesses());
+    } catch (e: any) {
+      flash({ type: 'error', text: e?.message || 'Não foi possível carregar os acessos.' });
+    }
+  };
+  useEffect(() => { loadAccesses(); }, [passwordPerm.canView]);
+
+  const accessesBySupplier = useMemo(() => {
+    const map = new Map<string, SupplierAccess[]>();
+    for (const a of accesses) map.set(a.supplier_id, [...(map.get(a.supplier_id) || []), a]);
+    return map;
+  }, [accesses]);
 
   const contractsBySupplier = useMemo(() => {
     const map = new Map<string, SupplierContract[]>();
@@ -145,7 +165,7 @@ export const Suppliers: React.FC = () => {
   };
 
   const deleteSupplier = async (s: Supplier) => {
-    if (!window.confirm(`Excluir o fornecedor "${s.name}"? Assinaturas e manutenções ligadas a ele ficam sem vínculo.`)) return;
+    if (!window.confirm(`Excluir o fornecedor "${s.name}"? Assinaturas e manutenções ligadas a ele ficam sem vínculo, e os acessos (logins e senhas) dele são apagados.`)) return;
     try {
       await SupplierService.remove(s.id);
       await load();
@@ -331,6 +351,16 @@ export const Suppliers: React.FC = () => {
                     );
                   })}
                 </div>
+
+                {passwordPerm.canView && (
+                  <SupplierAccesses
+                    supplierId={s.id}
+                    accesses={accessesBySupplier.get(s.id) || []}
+                    perm={passwordPerm}
+                    onChanged={loadAccesses}
+                    onError={(text) => flash({ type: 'error', text })}
+                  />
+                )}
               </div>
             );
           })}

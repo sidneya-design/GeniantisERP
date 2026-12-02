@@ -38,6 +38,7 @@ export const ENTITY_LABEL: Record<string, string> = {
   subscriptions: 'Assinaturas',
   suppliers: 'Fornecedores',
   supplier_contracts: 'Contratos',
+  supplier_accesses: 'Acessos de fornecedores',
   banners: 'Banners',
   subscription_assignments: 'Licenças atribuídas',
   domains: 'Domínios',
@@ -73,10 +74,13 @@ export const ACTION_LABEL: Record<string, { label: string; cls: string }> = {
   password_change: { label: 'Trocou a senha', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
   email_sent: { label: 'E-mail enviado', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   email_failed: { label: 'Falha no e-mail', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+  view_secret: { label: 'Viu a senha', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  copy_secret: { label: 'Copiou a senha', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
 };
 
 // Nomes legíveis dos campos mais comuns, para a lista de alterações
 export const FIELD_LABEL: Record<string, string> = {
+  login: 'Login', secret_id: 'Senha (cofre)', password_updated_at: 'Senha alterada em', sms_phone: 'Celular do código SMS',
   full_name: 'Nome', preferential_name: 'Nome preferencial', email: 'E-mail', role: 'Perfil', is_active: 'Ativo',
   status: 'Situação', department_name: 'Departamento', unit_name: 'Unidade', role_title: 'Cargo', birth_date: 'Nascimento',
   admission_date: 'Admissão', termination_date: 'Desligamento', phone: 'Telefone', cpf: 'CPF',

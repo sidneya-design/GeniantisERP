@@ -83,3 +83,29 @@ export interface SupplierContract {
 }
 
 export type SupplierContractInput = Omit<SupplierContract, 'id' | 'created_at' | 'updated_at'> & { id?: string };
+
+/** Login de um portal do fornecedor (a senha fica no cofre do banco e nunca vem nesta lista) */
+export interface SupplierAccess {
+  id: string;
+  supplier_id: string;
+  name: string;
+  url: string | null;
+  login: string;
+  has_password: boolean;
+  password_updated_at: string | null;
+  sms_phone: string | null;
+  notes: string | null;
+  updated_at: string;
+}
+
+export interface SupplierAccessInput {
+  id?: string;
+  supplier_id: string;
+  name: string;
+  url: string;
+  login: string;
+  /** Vazio = mantém a senha atual */
+  password: string;
+  sms_phone: string;
+  notes: string;
+}

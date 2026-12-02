@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { Supplier, SupplierContract, SupplierContractInput, SupplierInput } from '../types/supplier';
+import { Supplier, SupplierAccess, SupplierAccessInput, SupplierContract, SupplierContractInput, SupplierInput } from '../types/supplier';
 
 const BUCKET = 'supplier-contracts';
 
@@ -10,6 +10,13 @@ function fail(error: { message: string; code?: string } | null): never {
   if (error?.code === '23505') throw new Error('Já existe um fornecedor com esse nome.');
   if (error?.code === '23503') throw new Error('Este fornecedor tem contratos cadastrados. Exclua os contratos ou marque o fornecedor como inativo.');
   throw new Error(error?.message || 'Erro desconhecido.');
+}
+
+function failAccess(error: { message: string; code?: string } | null): never {
+  if (error?.code === '42P01' || error?.code === 'PGRST202' || /does not exist|schema cache|Could not find the function/i.test(error?.message || '')) {
+    throw new Error('Os acessos de fornecedores ainda não existem no Supabase. Rode a migration 20261202000076_supplier_accesses.sql.');
+  }
+  fail(error);
 }
 
 const num = (v: unknown) => (v === null || v === undefined || v === '' ? 0 : Number(v));
@@ -124,5 +131,43 @@ export const SupplierService = {
     const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
     if (error || !data?.signedUrl) throw new Error(error?.message || 'Não foi possível abrir o PDF.');
     return data.signedUrl;
+  },
+
+  // ---------- Acessos (logins dos portais; a senha fica no Vault) ----------
+
+  async listAccesses(): Promise<SupplierAccess[]> {
+    const { data, error } = await supabase
+      .from('supplier_accesses')
+      .select('id, supplier_id, name, url, login, secret_id, password_updated_at, sms_phone, notes, updated_at')
+      .order('name', { ascending: true });
+    if (error) failAccess(error);
+    return (data || []).map(({ secret_id, ...r }: any) => ({ ...r, has_password: !!secret_id }));
+  },
+
+  async saveAccess(input: SupplierAccessInput): Promise<string> {
+    const { data, error } = await supabase.rpc('supplier_access_save', {
+      p_id: input.id || null,
+      p_supplier: input.supplier_id,
+      p_name: input.name,
+      p_url: input.url,
+      p_login: input.login,
+      p_password: input.password || null,
+      p_sms_phone: input.sms_phone,
+      p_notes: input.notes,
+    });
+    if (error) failAccess(error);
+    return data as string;
+  },
+
+  async removeAccess(id: string): Promise<void> {
+    const { error } = await supabase.rpc('supplier_access_delete', { p_id: id });
+    if (error) failAccess(error);
+  },
+
+  /** Busca a senha no cofre (fica registrado nos Logs quem viu ou copiou) */
+  async revealPassword(id: string, action: 'ver' | 'copiar'): Promise<string | null> {
+    const { data, error } = await supabase.rpc('supplier_access_reveal', { p_id: id, p_action: action });
+    if (error) failAccess(error);
+    return (data as string | null) ?? null;
   },
 };

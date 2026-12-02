@@ -697,12 +697,15 @@ async function enviarAvisosAgenda(sessao) {
       continue;
     }
     const link = `${base}${a.link || '/agenda'}`;
+    const deProjeto = String(a.link || '').startsWith('/projetos');
     const html = montarHtml(
       `<p>Olá, ${escapar(primeiroNome(p.full_name || ''))}!</p>` +
       `<p style="font-size:16px"><strong>${escapar(a.title)}</strong></p>` +
       (a.body ? `<p>${textoParaHtml(a.body)}</p>` : '') +
-      `<p style="margin:20px 0"><a href="${escapar(link)}" style="background:#2563eb;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">Abrir na Agenda</a></p>` +
-      `<p style="color:#64748b;font-size:12px">Para não receber estes e-mails, desligue em Agenda › Configurações › Avisos por e-mail.</p>`,
+      `<p style="margin:20px 0"><a href="${escapar(link)}" style="background:#2563eb;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">${deProjeto ? 'Abrir o projeto' : 'Abrir na Agenda'}</a></p>` +
+      (deProjeto
+        ? `<p style="color:#64748b;font-size:12px">Você recebeu este e-mail porque foi incluído na equipe de um projeto do ERP.</p>`
+        : `<p style="color:#64748b;font-size:12px">Para não receber estes e-mails, desligue em Agenda › Configurações › Avisos por e-mail.</p>`),
       config,
     );
     const envio = await enviarEmail(p.email, a.title, html, opcoesRemetente(config));
@@ -714,9 +717,9 @@ async function enviarAvisosAgenda(sessao) {
     logs.push(linhaLog({
       sessao,
       ok: envio.success,
-      resumo: `${envio.success ? 'Aviso da agenda enviado para' : 'Falha no aviso da agenda para'} ${p.email}`,
+      resumo: `${envio.success ? `Aviso ${deProjeto ? 'de projeto' : 'da agenda'} enviado para` : `Falha no aviso ${deProjeto ? 'de projeto' : 'da agenda'} para`} ${p.email}`,
       entityId: a.id,
-      detalhes: { tipo: 'aviso_agenda', email: p.email, titulo: a.title, ...(envio.success ? {} : { erro: envio.error }) },
+      detalhes: { tipo: deProjeto ? 'aviso_projeto' : 'aviso_agenda', email: p.email, titulo: a.title, ...(envio.success ? {} : { erro: envio.error }) },
     }));
   }
   if (logs.length) await registrarLog(logs);

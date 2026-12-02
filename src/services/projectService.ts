@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { NotificationService } from './notificationService';
 import {
   MyWorkItem, Project, ProjectInput, ProjectLevel, ProjectMember, ProjectPerson, ProjectPhase, ProjectSummary, ProjectTask,
   ProjectTeam, ProjectUser, TaskInput, TaskLink, WeeklyInput, WeeklyItem,
@@ -236,6 +237,8 @@ export const ProjectService = {
     const { error } = await supabase.from('project_members')
       .upsert({ project_id: projectId, user_id: userId, level }, { onConflict: 'project_id,user_id' });
     if (error) fail(error);
+    // O banco cria o aviso (sino); aqui só pede o envio do e-mail
+    NotificationService.flushEmails();
   },
 
   /** Troca o papel de quem já está na equipe (UPDATE, para valer a regra de promoção do externo) */
@@ -244,6 +247,8 @@ export const ProjectService = {
       .update({ level }).eq('project_id', projectId).eq('user_id', userId).select('level');
     if (error) fail(error);
     if (!data?.length) throw new Error('Não foi possível alterar o papel (sem permissão ou a pessoa saiu da equipe).');
+
+    NotificationService.flushEmails();
   },
 
   async removeMember(projectId: string, userId: string): Promise<void> {

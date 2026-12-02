@@ -47,6 +47,7 @@ export type ModuleKey =
   | 'maintenance'
   | 'subscriptions'
   | 'suppliers'
+  | 'supplier_passwords'
   | 'domains'
   | 'birthdays'
   | 'banners'

@@ -11,6 +11,8 @@ export interface AppNotification {
   created_at: string;
 }
 
+let flushTimer: ReturnType<typeof setTimeout> | undefined;
+
 const missing = (m: string) => /notifications/.test(m) && /exist|schema cache|not find|Could not find/i.test(m);
 
 export const NotificationService = {
@@ -43,7 +45,12 @@ export const NotificationService = {
    * Não atrapalha a tela: no localhost (sem as funções da Netlify) ou com erro, só ignora.
    */
   flushEmails(): void {
-    callEmailFunction({ action: 'agenda_notify' }).catch(() => undefined);
+    // Junta chamadas seguidas (ex.: importação que adiciona várias pessoas) num envio só
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = setTimeout(() => {
+      flushTimer = undefined;
+      callEmailFunction({ action: 'agenda_notify' }).catch(() => undefined);
+    }, 800);
   },
 
   async emailEnabled(userId: string): Promise<boolean> {

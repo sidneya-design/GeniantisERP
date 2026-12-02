@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, BellRing, CalendarClock, CalendarDays, CheckCheck, Share2, UserCheck, X } from 'lucide-react';
+import { Bell, BellRing, CalendarClock, CalendarDays, CheckCheck, FolderKanban, Share2, UserCheck, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { AppNotification, NotificationService } from '../../services/notificationService';
@@ -12,6 +12,7 @@ const ICON: Record<string, React.ElementType> = {
   agenda_reminder: BellRing,
   projeto_prazo: CalendarClock,
   terceiro_acesso: UserCheck,
+  project_member: FolderKanban,
 };
 
 const ago = (iso: string) => {
@@ -24,7 +25,7 @@ const ago = (iso: string) => {
   return d < 7 ? `há ${d} dia${d > 1 ? 's' : ''}` : new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 };
 
-/** Sino do cabeçalho: avisos de compartilhamento, convites e atividades atribuídas */
+/** Sino do cabeçalho: avisos de compartilhamento, convites, atividades atribuídas e equipes de projeto */
 export const NotificationBell: React.FC = () => {
   const { profile } = useAuth();
   const navigate = useNavigate();
