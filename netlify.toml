@@ -55,8 +55,9 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     # Localização liberada só para o próprio site (ponto registra onde a pessoa bateu)
     Permissions-Policy = "camera=(), microphone=(), geolocation=(self), payment=(), usb=()"
-    # CSP em modo "só relatar": o navegador NÃO bloqueia nada, só avisa no console (F12)
-    # o que seria bloqueado. Depois de alguns dias sem avisos, trocar o nome para
-    # Content-Security-Policy para ligar a proteção de verdade.
-    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://jjwlkibkltwgdswvemnr.supabase.co; connect-src 'self' https://jjwlkibkltwgdswvemnr.supabase.co wss://jjwlkibkltwgdswvemnr.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    # CSP em modo "só relatar" (avisa no console F12). A proteção que BLOQUEIA de verdade
+    # está nas próprias páginas: no ERP, a <meta> que o vite.config.ts coloca no build;
+    # no painel, a <meta> de public/aniversariantes-app/index.html. Este cabeçalho fica só
+    # relatando porque o `netlify dev` também o aplica, e o Vite usa script inline no localhost.
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/ https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/ https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://jjwlkibkltwgdswvemnr.supabase.co; connect-src 'self' https://jjwlkibkltwgdswvemnr.supabase.co wss://jjwlkibkltwgdswvemnr.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 

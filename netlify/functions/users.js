@@ -358,7 +358,7 @@ exports.handler = async (event, context) => {
     return {
       statusCode: 500,
       headers,
-      body: JSON.stringify({ error: err.message })
+      body: JSON.stringify({ error: 'Erro interno. Tente novamente em instantes.' })
     };
   }
 };

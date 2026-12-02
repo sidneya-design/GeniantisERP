@@ -18,10 +18,14 @@ const headers = {
   'Content-Type': 'application/json',
 };
 
+const { permitir } = require('./utils/rateLimit');
+const { conectarBlobs } = require('./utils/auth');
+
 const resposta = (statusCode, body) => ({ statusCode, headers, body: JSON.stringify(body) });
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 exports.handler = async (event) => {
+  conectarBlobs(event);
   if (event.httpMethod === 'OPTIONS') return resposta(200, {});
   if (event.httpMethod !== 'POST') return resposta(405, { error: 'Método não permitido.' });
 
@@ -81,6 +85,10 @@ exports.handler = async (event) => {
       case 'agenda_external_invite': {
         if (!body.event_id) return resposta(400, { error: 'Evento não informado.' });
         if (!(await temModulo(sessao, 'agenda', 1))) return resposta(403, { error: 'Sem acesso à agenda.' });
+        // Freio contra uso do e-mail da empresa para spam: 30 envios de convite por hora por pessoa
+        if (!(await permitir(`convite-externo:${sessao.user.id}`, 30, 3600000))) {
+          return resposta(429, { error: 'Muitos convites enviados na última hora. Tente mais tarde.' });
+        }
         try {
           return resposta(200, await enviarConvitesExternos(sessao, String(body.event_id), { reenviar: !!body.resend }));
         } catch (e) {
@@ -93,6 +101,7 @@ exports.handler = async (event) => {
     }
   } catch (err) {
     console.error('Erro na função send-email:', err);
+    // Mensagens escritas pelo próprio ERP (ex.: "Anexe o PDF assinado...") seguem para a tela; o resto fica no log
     return resposta(500, { error: err.message || 'Erro interno ao enviar e-mail.' });
   }
 };

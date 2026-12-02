@@ -1251,7 +1251,7 @@ async function carregarUsuarios() {
         <td>${escapeHTML(u.email)}</td>
         <td>${ehVoceMesmo
           ? `<span class="badge badge-primary">${nomeDoRole(u.role)}</span>`
-          : `<select class="form-control role-select" onchange="alterarPermissao('${encodeURIComponent(u.email)}', this)" data-role-atual="${u.role || 'viewer'}">
+          : `<select class="form-control role-select js-role-select" data-email="${escapeHTML(encodeURIComponent(u.email))}" data-role-atual="${escapeHTML(u.role || 'viewer')}">
               <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Administrador</option>
               <option value="editor" ${u.role === 'editor' ? 'selected' : ''}>Editor</option>
               <option value="viewer" ${u.role !== 'admin' && u.role !== 'editor' ? 'selected' : ''}>Leitor</option>
@@ -1260,8 +1260,8 @@ async function carregarUsuarios() {
         <td>${ehVoceMesmo
           ? '<span style="color: var(--text-secondary); font-size: 0.85rem;">Você</span>'
           : `<div class="actions-cell">
-              <button type="button" class="action-btn" onclick="abrirRedefinirSenha('${encodeURIComponent(u.email)}')" title="Redefinir senha">🔑</button>
-              <button type="button" class="action-btn delete" onclick="removerUsuario('${encodeURIComponent(u.email)}')" title="Remover">🗑️</button>
+              <button type="button" class="action-btn" data-acao="redefinir" data-email="${escapeHTML(encodeURIComponent(u.email))}" title="Redefinir senha">🔑</button>
+              <button type="button" class="action-btn delete" data-acao="remover" data-email="${escapeHTML(encodeURIComponent(u.email))}" title="Remover">🗑️</button>
             </div>`
         }</td>
       `;
@@ -1963,4 +1963,21 @@ function setupForms() {
   });
   document.getElementById('btnRemoverImagemTemplate').addEventListener('click', removerImagemTemplate);
   document.getElementById('btnCancelEdit').addEventListener('click', limparFormularioContato);
+
+  // Lista de usuários do painel: eventos por delegação (sem onclick no HTML, por causa da CSP)
+  const usersBody = document.getElementById('usersTableBody');
+  if (usersBody) {
+    usersBody.addEventListener('change', (e) => {
+      const select = e.target.closest('.js-role-select');
+      if (select) alterarPermissao(select.dataset.email, select);
+    });
+    usersBody.addEventListener('click', (e) => {
+      const botao = e.target.closest('[data-acao]');
+      if (!botao) return;
+      if (botao.dataset.acao === 'redefinir') abrirRedefinirSenha(botao.dataset.email);
+      else if (botao.dataset.acao === 'remover') removerUsuario(botao.dataset.email);
+    });
+  }
+  const btnCancelReset = document.getElementById('btnCancelResetPassword');
+  if (btnCancelReset) btnCancelReset.addEventListener('click', fecharRedefinirSenha);
 }

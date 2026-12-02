@@ -44,7 +44,11 @@ async function rest(path, { method = 'GET', body, prefer } = {}) {
     headers: headersServico(cfg.serviceKey, prefer ? { Prefer: prefer } : {}),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Supabase (HTTP ${res.status}): ${await erroDe(res)}`);
+  if (!res.ok) {
+    // Detalhe só no log da function; para a tela vai uma mensagem genérica
+    console.error(`[erpEmail] Supabase HTTP ${res.status} em ${path.split('?')[0]}: ${(await erroDe(res)).slice(0, 300)}`);
+    throw new Error('Erro ao acessar o banco de dados. Tente novamente em instantes.');
+  }
   const texto = await res.text();
   return texto ? JSON.parse(texto) : null;
 }
@@ -66,14 +70,14 @@ async function usuarioDaRequisicao(event) {
 
   const h = { apikey: cfg.anonKey, Authorization: `Bearer ${token}` };
   const userRes = await fetch(`${cfg.url}/auth/v1/user`, { headers: h });
-  if (!userRes.ok) return recusar(`auth/v1/user respondeu HTTP ${userRes.status}: ${(await userRes.text()).slice(0, 200)}`);
+  if (!userRes.ok) return recusar(`auth/v1/user respondeu HTTP ${userRes.status}`);
   const user = await userRes.json();
 
   const perfilRes = await fetch(
     `${cfg.url}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role,is_active,full_name,email`,
     { headers: h },
   );
-  if (!perfilRes.ok) return recusar(`leitura do perfil respondeu HTTP ${perfilRes.status}: ${(await perfilRes.text()).slice(0, 200)}`);
+  if (!perfilRes.ok) return recusar(`leitura do perfil respondeu HTTP ${perfilRes.status}`);
   const [profile] = await perfilRes.json();
   if (!profile) return recusar(`perfil não encontrado para o usuário ${user.id}`);
   if (!profile.is_active) return recusar(`perfil inativo (${user.id})`);

@@ -81,20 +81,19 @@ async function getConfig() {
   return configs;
 }
 
-// Segredo usado para assinar os tokens de sessão.
-// Usa JWT_SECRET dedicado; se ausente, cai para RESEND_API_KEY (compatibilidade
-// com deploys existentes). Nunca usa um valor fixo hardcoded no código.
+// Segredo usado para assinar os tokens de sessão: só o JWT_SECRET dedicado
+// (nunca outra chave de API nem um valor fixo no código).
 function obterSegredoToken() {
-  const segredo = process.env.JWT_SECRET || process.env.RESEND_API_KEY;
+  const segredo = process.env.JWT_SECRET;
   if (!segredo) {
     throw new Error('JWT_SECRET não configurado. Defina a variável de ambiente JWT_SECRET no Netlify.');
   }
   return segredo;
 }
 
-// Gerar token assinado de sessão com role (expira em 24h)
+// Gerar token assinado de sessão com role (expira em 8 h: um dia de trabalho)
 function gerarToken(email, role) {
-  const expiraEm = Date.now() + 1000 * 60 * 60 * 24; // 24 horas
+  const expiraEm = Date.now() + 1000 * 60 * 60 * 8; // 8 horas
   const payload = JSON.stringify({ email, role, expiraEm });
 
   const segredo = obterSegredoToken();

@@ -532,9 +532,12 @@ export const AgendaService = {
 
   /** Funcionários ativos para escolher o responsável */
   async employees(): Promise<{ id: string; full_name: string }[]> {
-    const { data, error } = await supabase.from('employees').select('id, full_name').neq('status', 'desligado').order('full_name');
-    if (error) return [];
-    return data || [];
+    // Só id e nome, pela função do banco (a Agenda não lê a tabela de funcionários inteira)
+    const { data, error } = await supabase.rpc('agenda_people');
+    if (!error) return (data || []) as { id: string; full_name: string }[];
+    // Banco ainda sem a migration 20261202000077: usa a leitura antiga
+    const old = await supabase.from('employees').select('id, full_name').neq('status', 'desligado').order('full_name');
+    return old.error ? [] : old.data || [];
   },
 
   // ----- Agendas -----

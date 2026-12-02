@@ -14,6 +14,14 @@ import { personalizeHtml, signatureHtml, textToEmailHtml } from '../lib/emailFor
 const inputCls = 'w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-600';
 const labelCls = 'block text-xs font-semibold text-slate-700 mb-1';
 const MAX_FILE = 10 * 1024 * 1024;
+// Tipos aceitos no anexo (o bucket communication-files recusa o resto)
+const ATTACH_TYPES = [
+  'application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+  'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain', 'text/csv',
+];
 
 const STATUS_CHIP: Record<Communication['status'], { label: string; cls: string }> = {
   enviando: { label: 'Enviando', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
@@ -145,6 +153,7 @@ export const Communications: React.FC = () => {
   const pickFile = (f: File | undefined) => {
     if (!f) return;
     if (f.size > MAX_FILE) { setNotice({ ok: false, text: 'O anexo pode ter no máximo 10 MB.' }); return; }
+    if (!ATTACH_TYPES.includes(f.type)) { setNotice({ ok: false, text: 'Anexe PDF, imagem (JPG, PNG, WEBP, GIF), Word, Excel, PowerPoint, TXT ou CSV.' }); return; }
     setNotice(null);
     setFile(f);
   };
@@ -358,7 +367,7 @@ export const Communications: React.FC = () => {
                 ) : (
                   <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-1.5 px-3 py-2 border border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/50 rounded-lg text-xs font-semibold text-slate-600"><Paperclip className="w-4 h-4" /> Anexar arquivo</button>
                 )}
-                <input ref={fileRef} type="file" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }} />
+                <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ''; }} />
               </div>
             </div>
 

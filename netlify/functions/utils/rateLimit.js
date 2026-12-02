@@ -6,7 +6,7 @@ const { obterStore } = require('./auth');
  * Registra uma tentativa para `chave` e diz se ainda está dentro do limite.
  * @returns {Promise<boolean>} true = pode seguir; false = limite atingido
  */
-async function permitir(chave, limite, janelaMs) {
+async function permitir(chave, limite, janelaMs, { bloquearSeFalhar = false } = {}) {
   try {
     const store = obterStore('seguranca');
     const agora = Date.now();
@@ -17,14 +17,15 @@ async function permitir(chave, limite, janelaMs) {
     await store.set(chave, JSON.stringify(tentativas));
     return true;
   } catch (e) {
-    console.error('[rateLimit] Falha ao consultar o limite (seguindo sem bloquear):', e.message);
-    return true;
+    console.error(`[rateLimit] Falha ao consultar o limite (${bloquearSeFalhar ? 'bloqueando' : 'seguindo sem bloquear'}):`, e.message);
+    return !bloquearSeFalhar;
   }
 }
 
 function ipDaRequisicao(event) {
   const h = event.headers || {};
-  return h['x-nf-client-connection-ip'] || (h['x-forwarded-for'] || '').split(',')[0].trim() || 'desconhecido';
+  // Só o IP que a própria Netlify informa (o x-forwarded-for pode ser inventado por quem chama)
+  return h['x-nf-client-connection-ip'] || 'desconhecido';
 }
 
 module.exports = { permitir, ipDaRequisicao };

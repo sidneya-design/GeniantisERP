@@ -33,7 +33,7 @@ exports.handler = async (event, context) => {
   }
 
   // Limite de tentativas: 10 por 15 minutos por IP
-  if (!(await permitir(`login:ip:${ipDaRequisicao(event)}`, 10, 15 * 60000))) {
+  if (!(await permitir(`login:ip:${ipDaRequisicao(event)}`, 10, 15 * 60000, { bloquearSeFalhar: true }))) {
     return {
       statusCode: 429,
       headers,
@@ -97,7 +97,7 @@ exports.handler = async (event, context) => {
     return {
       statusCode: 500,
       headers,
-      body: JSON.stringify({ error: err.message })
+      body: JSON.stringify({ error: 'Erro interno. Tente novamente em instantes.' })
     };
   }
 };

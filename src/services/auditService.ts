@@ -29,6 +29,7 @@ export const ENTITY_LABEL: Record<string, string> = {
   usuarios: 'Usuários',
   profiles: 'Perfis de usuário',
   employees: 'Funcionários',
+  employee_private: 'Dados pessoais',
   departments: 'Departamentos',
   units: 'Unidades',
   assets: 'Ativos de TI',

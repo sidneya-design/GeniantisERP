@@ -6,9 +6,10 @@ import react from '@vitejs/plugin-react';
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'", // atributos style do React e o <style> do logo SVG
+  // atributos style do React e o <style> do logo SVG; Google Fonts para a fonte Poppins dos banners
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https://*.supabase.co",
-  "font-src 'self' data:",
+  "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
   "frame-src 'self'",
   "worker-src 'self' blob:",

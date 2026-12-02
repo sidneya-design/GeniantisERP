@@ -15,13 +15,6 @@ function resposta(statusCode, body) {
   return { statusCode, headers, body: JSON.stringify(body) };
 }
 
-// Mapeia o papel do ERP para o papel do painel
-function mapearRole(roleErp) {
-  if (roleErp === 'admin') return 'admin';
-  if (roleErp === 'adm' || roleErp === 'rh') return 'editor';
-  return 'viewer';
-}
-
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return resposta(200, {});
   if (event.httpMethod !== 'POST') return resposta(405, { error: 'Método não permitido.' });
@@ -57,8 +50,19 @@ exports.handler = async (event) => {
       return resposta(403, { error: 'Perfil sem acesso ao ERP.' });
     }
 
+    // 3. Vale o que o Admin liberou no módulo Aniversariantes (perfil + ajuste por pessoa),
+    //    não só o perfil: 0 = sem acesso · 1 = só ver · 2 ou mais = editar
+    const nivelRes = await fetch(`${supabaseUrl}/rest/v1/rpc/module_level`, {
+      method: 'POST',
+      headers: { ...supabaseHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_module: 'birthdays' })
+    });
+    if (!nivelRes.ok) return resposta(403, { error: 'Não foi possível conferir a permissão de Aniversariantes.' });
+    const nivel = Number(await nivelRes.json()) || 0;
+    if (nivel < 1) return resposta(403, { error: 'Você não tem acesso ao módulo Aniversariantes.' });
+
     const email = perfil.email || user.email;
-    const role = mapearRole(perfil.role);
+    const role = perfil.role === 'admin' ? 'admin' : nivel >= 2 ? 'editor' : 'viewer';
     return resposta(200, { token: gerarToken(email, role), email, role });
   } catch (err) {
     console.error('Erro na função sso:', err);

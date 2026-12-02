@@ -43,8 +43,8 @@ exports.handler = async (event) => {
   // Freio contra abuso (lotar a caixa de alguém): 3 pedidos/hora por e-mail
   // e 10/hora por IP. A resposta é sempre a mesma para não revelar nada.
   const HORA = 3600000;
-  const ipOk = await permitir(`forgot:ip:${ipDaRequisicao(event)}`, 10, HORA);
-  const emailOk = ipOk && (await permitir(`forgot:email:${email}`, 3, HORA));
+  const ipOk = await permitir(`forgot:ip:${ipDaRequisicao(event)}`, 10, HORA, { bloquearSeFalhar: true });
+  const emailOk = ipOk && (await permitir(`forgot:email:${email}`, 3, HORA, { bloquearSeFalhar: true }));
   if (!ipOk || !emailOk) return resposta(200, { message: MENSAGEM });
 
   const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
@@ -76,7 +76,7 @@ exports.handler = async (event) => {
       body: JSON.stringify({ type: 'recovery', email, redirect_to: `${site}/redefinir-senha` })
     });
     if (!linkRes.ok) {
-      console.error('[forgot-password] generate_link falhou:', linkRes.status, await linkRes.text());
+      console.error('[forgot-password] generate_link falhou: HTTP', linkRes.status);
       return resposta(200, { message: MENSAGEM });
     }
     const link = await linkRes.json();
