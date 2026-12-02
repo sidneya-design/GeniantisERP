@@ -40,6 +40,7 @@ export const ENTITY_LABEL: Record<string, string> = {
   suppliers: 'Fornecedores',
   supplier_contracts: 'Contratos',
   supplier_accesses: 'Acessos de fornecedores',
+  backup: 'Cópia de segurança',
   banners: 'Banners',
   subscription_assignments: 'Licenças atribuídas',
   domains: 'Domínios',
@@ -76,6 +77,10 @@ export const ACTION_LABEL: Record<string, { label: string; cls: string }> = {
   email_sent: { label: 'E-mail enviado', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   email_failed: { label: 'Falha no e-mail', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
   view_secret: { label: 'Viu a senha', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  backup_create: { label: 'Criou backup', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  backup_restore: { label: 'Iniciou restauração', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  backup_restored: { label: 'Restaurou backup', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+  backup_restore_failed: { label: 'Falha ao restaurar', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
   copy_secret: { label: 'Copiou a senha', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
 };
 

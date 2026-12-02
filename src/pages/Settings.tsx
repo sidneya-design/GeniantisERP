@@ -3,6 +3,7 @@ import { Settings as SettingsIcon, Building2, Shield, Users, Save, CheckCircle2 
 import { useAuth } from '../contexts/AuthContext';
 import { TermTemplatesEditor } from '../components/settings/TermTemplatesEditor';
 import { EmailSettingsEditor } from '../components/settings/EmailSettingsEditor';
+import { BackupPanel } from '../components/settings/BackupPanel';
 
 export const Settings: React.FC = () => {
   const { profile } = useAuth();
@@ -120,6 +121,8 @@ export const Settings: React.FC = () => {
       <EmailSettingsEditor />
 
       <TermTemplatesEditor />
+
+      <BackupPanel />
     </div>
   );
 };
