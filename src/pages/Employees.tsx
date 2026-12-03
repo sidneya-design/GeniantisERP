@@ -4,7 +4,7 @@ import {
   Users, 
   Plus, 
   Search, 
-  Download, 
+  Download, FileSpreadsheet,
   Upload,
   Eye, 
   Cake, 
@@ -269,6 +269,19 @@ export const Employees: React.FC = () => {
     document.body.removeChild(link);
   };
 
+  const [exportingXlsx, setExportingXlsx] = useState(false);
+  const handleExportExcel = async () => {
+    setExportingXlsx(true);
+    try {
+      const { exportEmployeesToExcel } = await import('../lib/employeeExport');
+      await exportEmployeesToExcel(employees);
+    } catch (err: any) {
+      window.alert(`Não foi possível gerar o Excel: ${err?.message || err}`);
+    } finally {
+      setExportingXlsx(false);
+    }
+  };
+
   const imageStatus = (id: string): ImageTermStatus => imageTerms?.get(id)?.status || 'pendente';
   const updateImageTerm = (id: string, term: ImageTerm | null) => setImageTerms((m) => {
     const next = new Map(m || []);
@@ -308,6 +321,13 @@ export const Employees: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" /> Exportar CSV
+          </button>
+          <button
+            onClick={handleExportExcel}
+            disabled={exportingXlsx || employees.length === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
+          >
+            <FileSpreadsheet className="w-4 h-4" /> {exportingXlsx ? 'Gerando…' : 'Exportar Excel'}
           </button>
           {canEdit && (
           <button

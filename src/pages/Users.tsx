@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { UserCog, Plus, X, KeyRound, RefreshCw, Search, AlertCircle, CheckCircle2, Copy, Users as UsersIcon, Camera, Pencil, LayoutGrid } from 'lucide-react';
+import { UserCog, Plus, X, KeyRound, RefreshCw, Search, AlertCircle, CheckCircle2, Copy, Users as UsersIcon, Camera, Pencil, LayoutGrid, FileSpreadsheet } from 'lucide-react';
+import { DepartmentAccessService } from '../services/departmentAccessService';
 import { useAuth } from '../contexts/AuthContext';
 import { UserProfile, UserRole } from '../types';
 import { ROLE_INFO, ROLE_ORDER, UserService, AvatarService, generatePassword } from '../services/userService';
@@ -48,6 +49,24 @@ export const Users: React.FC = () => {
   const [editing, setEditing] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [resetting, setResetting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  // Excel com os módulos liberados de cada usuário (nível que vale + departamentos que vê)
+  const exportAccess = async () => {
+    setExporting(true);
+    try {
+      const [{ exportUserAccessToExcel }, overrides, departments] = await Promise.all([
+        import('../lib/userAccessExport'),
+        ModulePermissionService.all(),
+        DepartmentAccessService.all().catch(() => ({} as Record<string, string[]>)),
+      ]);
+      await exportUserAccessToExcel({ users, overrides, employees, departments });
+    } catch (err: any) {
+      setFeedback({ type: 'error', text: `Não foi possível gerar o Excel: ${err?.message || err}` });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -303,6 +322,14 @@ export const Users: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Atualizar
+          </button>
+          <button
+            onClick={exportAccess}
+            disabled={exporting || users.length === 0}
+            className="inline-flex items-center gap-1.5 px-3 py-2 border border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-700 rounded-lg text-xs font-semibold"
+            title="Baixar Excel com os módulos liberados de cada usuário"
+          >
+            <FileSpreadsheet className="w-4 h-4" /> {exporting ? 'Gerando…' : 'Excel de módulos'}
           </button>
           <button
             onClick={openCreate}

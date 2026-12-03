@@ -40,6 +40,17 @@ export const DepartmentAccessService = {
     return list.length ? list : null;
   },
 
+  /** Departamentos de todos os usuários (só o Admin lê todos): user_id → lista */
+  async all(): Promise<Record<string, string[]>> {
+    const { data, error } = await supabase.from('user_department_access').select('user_id, department_name');
+    if (error) fail(error);
+    const out: Record<string, string[]> = {};
+    for (const r of (data || []) as { user_id: string; department_name: string }[]) {
+      (out[r.user_id] ||= []).push(r.department_name);
+    }
+    return out;
+  },
+
   /** Grava os departamentos (null = nenhum; [ALL_DEPARTMENTS] = todos) */
   async save(userId: string, departments: string[] | null): Promise<void> {
     // Uma só transação no banco (só o Admin): não fica pela metade se algo falhar
