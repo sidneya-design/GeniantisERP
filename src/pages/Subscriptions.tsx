@@ -9,7 +9,7 @@ import { SupplierSelect } from '../components/common/SupplierSelect';
 import { DepartmentField } from '../components/common/DepartmentField';
 import { DEPARTMENTS } from '../lib/departments';
 import { useDepartmentAccess } from '../lib/useDepartmentAccess';
-import { defaultDepartment } from '../services/departmentAccessService';
+import { defaultDepartment, selectableDepartments } from '../services/departmentAccessService';
 import { Employee } from '../types/employee';
 import { Subscription, SubscriptionAssignment, SubscriptionInput, SubscriptionStatus } from '../types/subscription';
 import {
@@ -202,7 +202,7 @@ export const Subscriptions: React.FC = () => {
           {multiDept && (
             <select value={department} onChange={(e) => setDepartment(e.target.value)} className="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 bg-white">
               <option value="todos">Todos os departamentos</option>
-              {Array.from(new Set(subs.map((s) => s.department_name).filter(Boolean) as string[])).sort().map((d) => <option key={d} value={d}>{d}</option>)}
+              {selectableDepartments(access, DEPARTMENTS).map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
           )}
           {canEdit && !noDept && (

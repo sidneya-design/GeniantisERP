@@ -7,7 +7,7 @@ import { SupplierAccesses } from '../components/suppliers/SupplierAccesses';
 import { DepartmentField } from '../components/common/DepartmentField';
 import { DEPARTMENTS } from '../lib/departments';
 import { useDepartmentAccess } from '../lib/useDepartmentAccess';
-import { defaultDepartment } from '../services/departmentAccessService';
+import { defaultDepartment, selectableDepartments } from '../services/departmentAccessService';
 import { daysUntil, noticeDeadline, SupplierService } from '../services/supplierService';
 import { brl, formatDate } from '../services/subscriptionService';
 import {
@@ -303,7 +303,7 @@ export const Suppliers: React.FC = () => {
         {multiDept && (
           <select value={department} onChange={(e) => setDepartment(e.target.value)} className={`${inputClass} md:w-52`}>
             <option value="todos">Todos os departamentos</option>
-            {Array.from(new Set(suppliers.map((s) => s.department_name).filter(Boolean) as string[])).sort().map((d) => <option key={d} value={d}>{d}</option>)}
+            {selectableDepartments(access, DEPARTMENTS).map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
         )}
         <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 whitespace-nowrap cursor-pointer">
