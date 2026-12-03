@@ -96,7 +96,7 @@ export const Movements: React.FC = () => {
   });
 
   useEffect(() => {
-    EmailService.getSettings().then((s) => setTermEmailEnabled(!!s?.term_email_enabled)).catch(() => setTermEmailEnabled(false));
+    EmailService.getPublicSettings().then((s) => setTermEmailEnabled(!!s?.term_email_enabled)).catch(() => setTermEmailEnabled(false));
   }, []);
 
   const employeeEmail = (employeeId: string) => employees.find((e) => e.id === employeeId)?.email?.trim() || '';

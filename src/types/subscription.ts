@@ -17,6 +17,8 @@ export interface Subscription {
   status: SubscriptionStatus;
   admin_email: string | null;
   notes: string | null;
+  /** Departamento dono (quem vê a assinatura e as licenças) */
+  department_name: string | null;
   created_at: string;
   updated_at: string;
 }

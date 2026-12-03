@@ -36,7 +36,7 @@ export const ImageTermPanel: React.FC<{
   }, [employee.id]);
 
   // Envio por e-mail segue a chave do termo em Configurações › E-mails
-  useEffect(() => { EmailService.getSettings().then((s) => setEmailEnabled(!!s?.term_email_enabled)).catch(() => setEmailEnabled(false)); }, []);
+  useEffect(() => { EmailService.getPublicSettings().then((s) => setEmailEnabled(!!s?.term_email_enabled)).catch(() => setEmailEnabled(false)); }, []);
 
   const current: ImageTermStatus = term ? term.status : 'pendente';
   const email = employee.email?.trim() || '';

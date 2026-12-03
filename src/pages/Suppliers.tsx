@@ -4,6 +4,10 @@ import {
 } from 'lucide-react';
 import { usePermission } from '../lib/usePermission';
 import { SupplierAccesses } from '../components/suppliers/SupplierAccesses';
+import { DepartmentField } from '../components/common/DepartmentField';
+import { DEPARTMENTS } from '../lib/departments';
+import { useDepartmentAccess } from '../lib/useDepartmentAccess';
+import { defaultDepartment } from '../services/departmentAccessService';
 import { daysUntil, noticeDeadline, SupplierService } from '../services/supplierService';
 import { brl, formatDate } from '../services/subscriptionService';
 import {
@@ -26,6 +30,7 @@ const CONTRACT_STYLE: Record<ContractStatus, string> = {
 const EMPTY_SUPPLIER: SupplierInput = {
   name: '', legal_name: '', cnpj: '', category: 'outros', status: 'ativo', phone: '', email: '', website: '',
   support_phone: '', support_email: '', support_url: '', customer_number: '', contacts: [], address: '', notes: '',
+  department_name: '',
 };
 
 const emptyContract = (supplierId = ''): SupplierContractInput => ({
@@ -69,6 +74,11 @@ function contractWarnings(c: SupplierContract): string[] {
 export const Suppliers: React.FC = () => {
   const { canEdit, canDelete } = usePermission('suppliers');
   const passwordPerm = usePermission('supplier_passwords');
+  const { access, error: deptError } = useDepartmentAccess();
+  // Vê mais de um departamento: mostra o filtro e o nome do departamento nos cartões
+  const multiDept = !!access && (access.all || access.departments.length > 1);
+  // Não vê nenhum departamento: não tem o que listar nem onde cadastrar
+  const noDept = !!access && !access.all && access.departments.length === 0;
   const [accesses, setAccesses] = useState<SupplierAccess[]>([]);
 
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -81,6 +91,7 @@ export const Suppliers: React.FC = () => {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<'todas' | SupplierCategory>('todas');
   const [showInactive, setShowInactive] = useState(false);
+  const [department, setDepartment] = useState('todos');
 
   const [supplierForm, setSupplierForm] = useState<SupplierInput | null>(null);
   const [contractForm, setContractForm] = useState<SupplierContractInput | null>(null);
@@ -136,13 +147,20 @@ export const Suppliers: React.FC = () => {
     return suppliers.filter((s) => {
       if (!showInactive && s.status === 'inativo') return false;
       if (category !== 'todas' && s.category !== category) return false;
+      if (department !== 'todos' && s.department_name !== department) return false;
       if (!term) return true;
       return [s.name, s.legal_name, s.cnpj, s.customer_number, ...s.contacts.map((c) => c.name)]
         .some((v) => v?.toLowerCase().includes(term));
     });
-  }, [suppliers, search, category, showInactive]);
+  }, [suppliers, search, category, showInactive, department]);
 
-  const activeContracts = contracts.filter((c) => c.status === 'vigente');
+  // Contratos e prazos seguem o filtro de departamento
+  const visibleIds = useMemo(
+    () => new Set(suppliers.filter((s) => department === 'todos' || s.department_name === department).map((s) => s.id)),
+    [suppliers, department],
+  );
+
+  const activeContracts = contracts.filter((c) => c.status === 'vigente' && visibleIds.has(c.supplier_id));
   const monthlyTotal = activeContracts.reduce((n, c) => n + c.monthly_amount, 0);
   const supplierName = (id: string) => suppliers.find((s) => s.id === id)?.name || '—';
   const alerts = activeContracts.flatMap((c) => contractWarnings(c).map((text) => ({ id: c.id, text: `${supplierName(c.supplier_id)} · ${c.name}: ${text}` })));
@@ -235,14 +253,21 @@ export const Suppliers: React.FC = () => {
           <h2 className="text-2xl font-bold text-slate-800">Fornecedores & Contratos</h2>
           <p className="text-slate-500 text-sm mt-1">Empresas parceiras, contatos de suporte e contratos de serviço (telefonia, link de internet, câmeras…). Software com licenças por pessoa fica em Assinaturas & Licenças.</p>
         </div>
-        {canEdit && (
+        {canEdit && !noDept && (
           <div className="mt-4 md:mt-0 flex gap-2">
             <button type="button" onClick={() => openContract(emptyContract())} disabled={suppliers.length === 0} className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 rounded-lg text-sm font-semibold"><FileText className="w-4 h-4" /> Novo Contrato</button>
-            <button type="button" onClick={() => { setSupplierForm({ ...EMPTY_SUPPLIER }); setFormError(null); }} className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm"><Plus className="w-4 h-4" /> Novo Fornecedor</button>
+            <button type="button" onClick={() => { setSupplierForm({ ...EMPTY_SUPPLIER, department_name: defaultDepartment(access, DEPARTMENTS) }); setFormError(null); }} className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow-sm"><Plus className="w-4 h-4" /> Novo Fornecedor</button>
           </div>
         )}
       </div>
 
+      {deptError && <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-4 py-3 text-sm flex items-start gap-2"><AlertCircle className="w-5 h-5 shrink-0" /><span>{deptError}</span></div>}
+      {noDept && !deptError && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-4 py-3 text-sm flex items-start gap-2">
+          <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600" />
+          <span>Nenhum departamento foi liberado para você, por isso não vê fornecedores. Peça ao Admin para marcar seus departamentos em Usuários › Módulos.</span>
+        </div>
+      )}
       {loadError && <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-4 py-3 text-sm flex items-start gap-2"><AlertCircle className="w-5 h-5 shrink-0" /><span>{loadError}</span></div>}
       {feedback && (
         <div className={`px-4 py-3 rounded-xl text-sm flex items-start gap-2 border ${feedback.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-700'}`}>
@@ -253,7 +278,7 @@ export const Suppliers: React.FC = () => {
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Summary label="Fornecedores ativos" value={String(suppliers.filter((s) => s.status === 'ativo').length)} />
+        <Summary label="Fornecedores ativos" value={String(suppliers.filter((s) => s.status === 'ativo' && visibleIds.has(s.id)).length)} />
         <Summary label="Contratos vigentes" value={String(activeContracts.length)} />
         <Summary label="Custo mensal em contratos" value={brl(monthlyTotal)} />
         <Summary label={`Prazos em ${ALERT_DAYS} dias`} value={String(alerts.length)} highlight={alerts.length > 0} />
@@ -275,6 +300,12 @@ export const Suppliers: React.FC = () => {
           <option value="todas">Todas as categorias</option>
           {Object.entries(SUPPLIER_CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
+        {multiDept && (
+          <select value={department} onChange={(e) => setDepartment(e.target.value)} className={`${inputClass} md:w-52`}>
+            <option value="todos">Todos os departamentos</option>
+            {Array.from(new Set(suppliers.map((s) => s.department_name).filter(Boolean) as string[])).sort().map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        )}
         <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 whitespace-nowrap cursor-pointer">
           <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} className="w-4 h-4 rounded" /> Mostrar inativos
         </label>
@@ -291,6 +322,7 @@ export const Suppliers: React.FC = () => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider">{SUPPLIER_CATEGORY_LABEL[s.category]}</span>
+                    {multiDept && <span className="ml-2 px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-600 uppercase">{s.department_name || 'Sem departamento'}</span>}
                     <h3 className="text-lg font-bold text-slate-800 mt-0.5 truncate">{s.name}</h3>
                     {(s.legal_name || s.cnpj) && <p className="text-xs text-slate-500 truncate">{[s.legal_name, s.cnpj].filter(Boolean).join(' · ')}</p>}
                   </div>
@@ -364,7 +396,7 @@ export const Suppliers: React.FC = () => {
               </div>
             );
           })}
-          {filtered.length === 0 && !loadError && (
+          {filtered.length === 0 && !loadError && !noDept && (
             <div className="lg:col-span-2 bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center text-sm text-slate-500">
               <Building2 className="w-6 h-6 mx-auto mb-2 text-slate-400" />
               {suppliers.length === 0 ? 'Nenhum fornecedor cadastrado.' : 'Nenhum fornecedor encontrado com esses filtros.'}
@@ -385,6 +417,11 @@ export const Suppliers: React.FC = () => {
             <div><label className={labelClass}>CNPJ</label><input value={supplierForm.cnpj || ''} onChange={(e) => setSupplierForm({ ...supplierForm, cnpj: e.target.value })} className={inputClass} placeholder="00.000.000/0000-00" /></div>
             <div><label className={labelClass}>Nº de cliente / conta</label><input value={supplierForm.customer_number || ''} onChange={(e) => setSupplierForm({ ...supplierForm, customer_number: e.target.value })} className={inputClass} /></div>
             <div><label className={labelClass}>Situação</label><select value={supplierForm.status} onChange={(e) => setSupplierForm({ ...supplierForm, status: e.target.value as any })} className={inputClass}><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></div>
+            <div className="sm:col-span-2">
+              <label className={labelClass}>Departamento *</label>
+              <DepartmentField value={supplierForm.department_name} onChange={(d) => setSupplierForm({ ...supplierForm, department_name: d })} access={access} className={inputClass} />
+              <span className="text-[11px] text-slate-500 mt-1 block">Só quem vê este departamento enxerga o fornecedor, os contratos, os PDFs e as senhas de acesso.</span>
+            </div>
 
             <div className="sm:col-span-2 border-t border-slate-100 pt-3 text-xs font-bold text-slate-500 uppercase">Suporte</div>
             <div><label className={labelClass}>Telefone de suporte</label><input value={supplierForm.support_phone || ''} onChange={(e) => setSupplierForm({ ...supplierForm, support_phone: e.target.value })} className={inputClass} /></div>

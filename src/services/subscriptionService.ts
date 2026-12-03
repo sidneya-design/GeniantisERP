@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { friendlyDbMessage } from '../lib/dbErrors';
 import {
   Subscription,
   SubscriptionAssignment,
@@ -11,7 +12,7 @@ function fail(error: { message: string; code?: string } | null): never {
   if (error?.code === '42P01' || /does not exist|schema cache/i.test(error?.message || '')) {
     throw new Error('As tabelas de assinaturas ainda não existem no Supabase. Rode a migration 20261112000001_subscriptions.sql.');
   }
-  throw new Error(error?.message || 'Erro desconhecido.');
+  throw new Error(friendlyDbMessage(error?.message));
 }
 
 const num = (v: unknown) => (v === null || v === undefined || v === '' ? 0 : Number(v));
@@ -40,6 +41,7 @@ export const SubscriptionService = {
       billing_day: fields.billing_day || null,
       admin_email: fields.admin_email || null,
       notes: fields.notes || null,
+      department_name: fields.department_name || null,
     };
     const query = id
       ? supabase.from('subscriptions').update(payload).eq('id', id)

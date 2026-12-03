@@ -728,6 +728,7 @@ export const Users: React.FC = () => {
         <ModuleAccessModal
           user={moduleTarget}
           overrides={allOverrides[moduleTarget.id] || {}}
+          employeeDepartment={moduleTarget.employee_id ? employeeById.get(moduleTarget.employee_id)?.department || null : null}
           onClose={() => setModuleTarget(null)}
           onSaved={(next) => {
             setAllOverrides((prev) => ({ ...prev, [moduleTarget.id]: next }));

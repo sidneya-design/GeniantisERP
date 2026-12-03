@@ -6,6 +6,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { usePermission } from '../lib/usePermission';
 import { EmployeeService } from '../services/employeeService';
 import { SupplierSelect } from '../components/common/SupplierSelect';
+import { DepartmentField } from '../components/common/DepartmentField';
+import { DEPARTMENTS } from '../lib/departments';
+import { useDepartmentAccess } from '../lib/useDepartmentAccess';
+import { defaultDepartment } from '../services/departmentAccessService';
 import { Employee } from '../types/employee';
 import { Subscription, SubscriptionAssignment, SubscriptionInput, SubscriptionStatus } from '../types/subscription';
 import {
@@ -27,7 +31,7 @@ const STATUS_STYLE: Record<SubscriptionStatus, string> = {
 const EMPTY_SUB: SubscriptionInput = {
   service_name: '', provider: '', category: '', billing_type: 'fixo', periodicity: 'mensal',
   amount: 0, total_licenses: 1, renewal_date: '', billing_day: null, auto_renew: true,
-  status: 'ativa', admin_email: '', notes: '',
+  status: 'ativa', admin_email: '', notes: '', department_name: '',
 };
 
 function daysUntil(iso: string | null) {
@@ -56,6 +60,10 @@ export const Subscriptions: React.FC = () => {
   const perms = usePermission('subscriptions');
   const canEdit = !!perms?.canEdit;
   const canDelete = !!perms?.canDelete;
+  const { access, error: deptError } = useDepartmentAccess();
+  const multiDept = !!access && (access.all || access.departments.length > 1);
+  const noDept = !!access && !access.all && access.departments.length === 0;
+  const [department, setDepartment] = useState('todos');
 
   const [subs, setSubs] = useState<Subscription[]>([]);
   const [assignments, setAssignments] = useState<SubscriptionAssignment[]>([]);
@@ -98,7 +106,8 @@ export const Subscriptions: React.FC = () => {
 
   const assignedCount = (subId: string) => assignments.filter((a) => a.subscription_id === subId).length;
 
-  const activeSubs = subs.filter((s) => s.status === 'ativa');
+  const shownSubs = subs.filter((s) => department === 'todos' || s.department_name === department);
+  const activeSubs = shownSubs.filter((s) => s.status === 'ativa');
   const monthlyTotal = activeSubs.reduce((sum, s) => sum + monthlyCost(s), 0);
 
   // ---------- Ações: contratos ----------
@@ -190,9 +199,15 @@ export const Subscriptions: React.FC = () => {
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Atualizar
           </button>
-          {canEdit && (
+          {multiDept && (
+            <select value={department} onChange={(e) => setDepartment(e.target.value)} className="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 bg-white">
+              <option value="todos">Todos os departamentos</option>
+              {Array.from(new Set(subs.map((s) => s.department_name).filter(Boolean) as string[])).sort().map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          )}
+          {canEdit && !noDept && (
             <button
-              onClick={() => setSubForm({ ...EMPTY_SUB })}
+              onClick={() => setSubForm({ ...EMPTY_SUB, department_name: defaultDepartment(access, DEPARTMENTS) })}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm"
             >
               <Plus className="w-4 h-4" /> Nova Assinatura
@@ -200,6 +215,19 @@ export const Subscriptions: React.FC = () => {
           )}
         </div>
       </div>
+
+      {deptError && (
+        <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-sm flex items-start gap-2">
+          <AlertCircle className="w-5 h-5 shrink-0 text-rose-500" />
+          <span>{deptError}</span>
+        </div>
+      )}
+      {noDept && !deptError && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-xl text-sm flex items-start gap-2">
+          <AlertCircle className="w-5 h-5 shrink-0 text-amber-600" />
+          <span>Nenhum departamento foi liberado para você, por isso não vê assinaturas. Peça ao Admin para marcar seus departamentos em Usuários › Módulos.</span>
+        </div>
+      )}
 
       {loadError && (
         <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-sm flex items-start gap-2">
@@ -228,7 +256,7 @@ export const Subscriptions: React.FC = () => {
         </div>
       )}
 
-      {subs.length > 0 && (
+      {shownSubs.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Summary label="Assinaturas ativas" value={String(activeSubs.length)} />
           <Summary label="Custo mensal equivalente" value={brl(monthlyTotal)} />
@@ -242,7 +270,7 @@ export const Subscriptions: React.FC = () => {
       {/* ===== Contratos ===== */}
       {(
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {subs.map((s) => {
+          {shownSubs.map((s) => {
             const used = assignedCount(s.id);
             const pct = s.total_licenses > 0 ? Math.min(100, (used / s.total_licenses) * 100) : 0;
             const renewIn = daysUntil(s.renewal_date);
@@ -253,6 +281,9 @@ export const Subscriptions: React.FC = () => {
                   <div className="min-w-0">
                     {s.category && (
                       <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider">{s.category}</span>
+                    )}
+                    {multiDept && (
+                      <span className={`${s.category ? 'ml-2 ' : ''}px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-600 uppercase`}>{s.department_name || 'Sem departamento'}</span>
                     )}
                     <h3 className="text-lg font-bold text-slate-800 mt-0.5 truncate">{s.service_name}</h3>
                     {s.provider && <p className="text-xs text-slate-500">{s.provider}</p>}
@@ -331,10 +362,10 @@ export const Subscriptions: React.FC = () => {
               </div>
             );
           })}
-          {!loading && subs.length === 0 && !loadError && (
+          {!loading && shownSubs.length === 0 && !loadError && !noDept && (
             <div className="md:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
-              Nenhuma assinatura cadastrada.
-              {canEdit && ' Clique em "Nova Assinatura" para começar.'}
+              {subs.length === 0 ? 'Nenhuma assinatura cadastrada.' : 'Nenhuma assinatura neste departamento.'}
+              {canEdit && !noDept && subs.length === 0 && ' Clique em "Nova Assinatura" para começar.'}
             </div>
           )}
         </div>
@@ -348,9 +379,14 @@ export const Subscriptions: React.FC = () => {
               <label className={labelClass}>Serviço *</label>
               <input required value={subForm.service_name} onChange={(e) => setSubForm({ ...subForm, service_name: e.target.value })} className={inputClass} placeholder="Ex.: Google Workspace" />
             </div>
+            <div className="sm:col-span-2">
+              <label className={labelClass}>Departamento *</label>
+              <DepartmentField value={subForm.department_name} onChange={(d) => setSubForm({ ...subForm, department_name: d })} access={access} className={inputClass} />
+              <span className="text-[11px] text-slate-500 mt-1 block">Só quem vê este departamento enxerga a assinatura e as licenças.</span>
+            </div>
             <div>
               <label className={labelClass}>Fornecedor</label>
-              <SupplierSelect value={subForm.provider} onChange={(name) => setSubForm({ ...subForm, provider: name })} className={inputClass} />
+              <SupplierSelect value={subForm.provider} onChange={(name) => setSubForm({ ...subForm, provider: name })} className={inputClass} department={subForm.department_name || null} />
             </div>
             <div>
               <label className={labelClass}>Categoria</label>

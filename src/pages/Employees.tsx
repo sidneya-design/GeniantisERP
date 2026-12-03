@@ -23,6 +23,7 @@ import { Employee, EmployeeStatus } from '../types/employee';
 import { formatCpf, isValidCpf } from '../lib/cpf';
 import { ImportModal } from '../components/common/ImportModal';
 import { createEmployeeImporter } from '../lib/importers/employeeImporter';
+import { DEPARTMENTS } from '../lib/departments';
 import { ImageTermPanel } from '../components/employees/ImageTermPanel';
 import { IMAGE_STATUS_CLS, IMAGE_STATUS_LABEL, ImageTerm, ImageTermService, ImageTermStatus } from '../services/imageTermService';
 
@@ -377,13 +378,7 @@ export const Employees: React.FC = () => {
             className="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-blue-600"
           >
             <option value="todos">Todos os Departamentos</option>
-            <option value="TI">TI</option>
-            <option value="RH">RH</option>
-            <option value="Financeiro">Financeiro</option>
-            <option value="Pedagogia">Pedagogia</option>
-            <option value="GHESTA">GHESTA</option>
-            <option value="Serviços Gerais">Serviços Gerais</option>
-            <option value="Administrativo">Administrativo</option>
+            {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
           {imageTerms && (
             <select
@@ -719,13 +714,7 @@ export const Employees: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, department: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-600"
                   >
-                    <option value="TI">TI</option>
-                    <option value="RH">RH</option>
-                    <option value="Financeiro">Financeiro</option>
-                    <option value="Pedagogia">Pedagogia</option>
-                    <option value="GHESTA">GHESTA</option>
-                    <option value="Serviços Gerais">Serviços Gerais</option>
-                    <option value="Administrativo">Administrativo</option>
+                    {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
                   </select>
                 </div>
 

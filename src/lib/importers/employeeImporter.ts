@@ -5,7 +5,8 @@ import { Employee, EmployeeStatus } from '../../types/employee';
 import { Importer, ImportError, PreparedRow } from './types';
 
 // Mesmas opções das listas do formulário de cadastro (Employees.tsx)
-export const DEPARTMENTS = ['TI', 'RH', 'Financeiro', 'Pedagogia', 'GHESTA', 'Serviços Gerais', 'Administrativo'];
+import { DEPARTMENTS } from '../departments';
+export { DEPARTMENTS };
 export const UNITS = ['Matriz - São Paulo', 'Filial 1'];
 
 const PRIVATE_KEYS = new Set(['cpf', 'address', 'emergency_contact_name', 'emergency_contact_relationship', 'emergency_contact_phone']);

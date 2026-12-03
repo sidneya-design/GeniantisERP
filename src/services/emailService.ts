@@ -89,6 +89,14 @@ export const EmailService = {
     return (data as EmailSettings) || null;
   },
 
+  /** Campos que as telas de outros perfis usam (a configuração completa é só do Admin) */
+  async getPublicSettings(): Promise<Pick<EmailSettings, 'term_email_enabled' | 'comm_sender_name' | 'comm_signature'> | null> {
+    if (!isSupabaseConfigured) return null;
+    const { data, error } = await supabase.rpc('email_public_settings');
+    if (error) throw new Error(error.message);
+    return (data as any) || null;
+  },
+
   async saveSettings(settings: EmailSettings, userId?: string): Promise<EmailSettings> {
     const changes: Record<string, unknown> = { updated_by: userId || null };
     // Campos que ainda não existem no banco (migration não rodada) ficam de fora

@@ -95,7 +95,7 @@ export const Communications: React.FC = () => {
 
   useEffect(() => {
     loadHistory();
-    EmailService.getSettings().then((s) => {
+    EmailService.getPublicSettings().then((s) => {
       setSignature(s?.comm_signature || '');
       if (s?.comm_sender_name) setSender((cur) => ({ ...cur, name: s.comm_sender_name! }));
     }).catch(() => {});

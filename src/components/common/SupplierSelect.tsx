@@ -7,12 +7,14 @@ const NEW = '__novo__';
 /**
  * Lista de fornecedores cadastrados. O valor é o NOME do fornecedor (campo "provider");
  * o banco liga o registro ao cadastro pelo nome e cria o fornecedor se ele não existir.
+ * Com `department`, mostra só os fornecedores desse departamento (assinaturas).
  */
 export const SupplierSelect: React.FC<{
   value: string | null | undefined;
   onChange: (name: string) => void;
   className?: string;
-}> = ({ value, onChange, className }) => {
+  department?: string | null;
+}> = ({ value, onChange, className, department }) => {
   const [suppliers, setSuppliers] = useState<Supplier[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -28,7 +30,9 @@ export const SupplierSelect: React.FC<{
   }
 
   const current = (value || '').trim();
-  const options = (suppliers || []).filter((s) => s.status === 'ativo' || s.name.toLowerCase() === current.toLowerCase());
+  const options = (suppliers || [])
+    .filter((s) => department === undefined || s.department_name === department)
+    .filter((s) => s.status === 'ativo' || s.name.toLowerCase() === current.toLowerCase());
   const known = options.some((s) => s.name.toLowerCase() === current.toLowerCase());
 
   return (

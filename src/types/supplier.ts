@@ -47,6 +47,8 @@ export interface Supplier {
   contacts: SupplierContact[];
   address: string | null;
   notes: string | null;
+  /** Departamento dono (quem vê o fornecedor, os contratos e as senhas) */
+  department_name: string | null;
   created_at: string;
   updated_at: string;
 }

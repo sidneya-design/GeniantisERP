@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { friendlyDbMessage } from '../lib/dbErrors';
 import { Supplier, SupplierAccess, SupplierAccessInput, SupplierContract, SupplierContractInput, SupplierInput } from '../types/supplier';
 
 const BUCKET = 'supplier-contracts';
@@ -7,9 +8,9 @@ function fail(error: { message: string; code?: string } | null): never {
   if (error?.code === '42P01' || /does not exist|schema cache/i.test(error?.message || '')) {
     throw new Error('As tabelas de fornecedores ainda não existem no Supabase. Rode a migration 20261116000022_suppliers_contracts.sql.');
   }
-  if (error?.code === '23505') throw new Error('Já existe um fornecedor com esse nome.');
+  if (error?.code === '23505') throw new Error('Já existe um fornecedor com esse nome neste departamento.');
   if (error?.code === '23503') throw new Error('Este fornecedor tem contratos cadastrados. Exclua os contratos ou marque o fornecedor como inativo.');
-  throw new Error(error?.message || 'Erro desconhecido.');
+  throw new Error(friendlyDbMessage(error?.message));
 }
 
 function failAccess(error: { message: string; code?: string } | null): never {
@@ -65,6 +66,7 @@ export const SupplierService = {
       contacts: (fields.contacts || []).filter((c) => c.name?.trim() || c.phone?.trim() || c.email?.trim()),
       address: orNull(fields.address),
       notes: orNull(fields.notes),
+      department_name: orNull(fields.department_name),
     };
     const query = id
       ? supabase.from('suppliers').update(payload).eq('id', id)
@@ -93,7 +95,7 @@ export const SupplierService = {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
       const path = `${fields.supplier_id}/${crypto.randomUUID()}-${safeName}`;
       const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: 'application/pdf', upsert: false });
-      if (upErr) throw new Error(`Não foi possível enviar o PDF: ${upErr.message}`);
+      if (upErr) throw new Error(`Não foi possível enviar o PDF: ${friendlyDbMessage(upErr.message)}`);
       filePath = path;
       fileName = file.name;
     }
@@ -128,7 +130,7 @@ export const SupplierService = {
   },
 
   async getContractUrl(path: string): Promise<string> {
-    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 300);
     if (error || !data?.signedUrl) throw new Error(error?.message || 'Não foi possível abrir o PDF.');
     return data.signedUrl;
   },

@@ -1,9 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { LayoutGrid, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { Building2, LayoutGrid, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import { ModuleKey, UserProfile } from '../../types';
 import { MODULE_CATALOG, levelLabel, ModuleOverrides, PermissionLevel, roleDefaultLevel } from '../../lib/permissions';
 import { ModulePermissionService } from '../../services/modulePermissionService';
 import { ROLE_INFO } from '../../services/userService';
+import { ALL_DEPARTMENTS, DepartmentAccessService } from '../../services/departmentAccessService';
+import { DEPARTMENTS } from '../../lib/departments';
+
+type DeptMode = 'nenhum' | 'todos' | 'escolher';
+
+/** O que está gravado → modo da tela */
+const toMode = (list: string[] | null): DeptMode => (!list ? 'nenhum' : list.includes(ALL_DEPARTMENTS) ? 'todos' : 'escolher');
 
 const LEVELS: PermissionLevel[] = [0, 1, 2, 3];
 
@@ -20,7 +27,9 @@ export const ModuleAccessModal: React.FC<{
   overrides: ModuleOverrides;
   onClose: () => void;
   onSaved: (overrides: ModuleOverrides) => void;
-}> = ({ user, overrides, onClose, onSaved }) => {
+  /** Departamento do funcionário vinculado (só sugestão: nada é liberado sem o Admin marcar) */
+  employeeDepartment?: string | null;
+}> = ({ user, overrides, onClose, onSaved, employeeDepartment }) => {
   const defaults = useMemo(() => {
     const out = {} as Record<ModuleKey, PermissionLevel>;
     for (const m of MODULE_CATALOG) out[m.key] = roleDefaultLevel(user.role, m.key);
@@ -35,6 +44,30 @@ export const ModuleAccessModal: React.FC<{
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Departamentos que vê em Fornecedores e Assinaturas (Admin sempre vê todos)
+  const showDepartments = user.role !== 'admin' && user.role !== 'externo';
+  const [deptLoaded, setDeptLoaded] = useState<string[] | null | undefined>(undefined);
+  const [deptMode, setDeptMode] = useState<DeptMode>('nenhum');
+  const [deptList, setDeptList] = useState<string[]>([]);
+  const [deptError, setDeptError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!showDepartments) return;
+    DepartmentAccessService.forUser(user.id)
+      .then((list) => {
+        setDeptLoaded(list);
+        setDeptMode(toMode(list));
+        setDeptList((list || []).filter((d) => d !== ALL_DEPARTMENTS));
+      })
+      .catch((e: any) => setDeptError(e?.message || 'Não foi possível carregar os departamentos.'));
+  }, [user.id, showDepartments]);
+  const deptNext: string[] | null = deptMode === 'nenhum' ? null : deptMode === 'todos' ? [ALL_DEPARTMENTS] : deptList;
+  const chooseDepartments = () => {
+    setDeptMode('escolher');
+    // Sugere o departamento do funcionário vinculado, mas só vale depois de salvar
+    if (deptList.length === 0 && employeeDepartment && DEPARTMENTS.includes(employeeDepartment)) setDeptList([employeeDepartment]);
+  };
+  const deptChanged = deptLoaded !== undefined && JSON.stringify([...(deptNext || [])].sort()) !== JSON.stringify([...(deptLoaded || [])].sort());
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -44,10 +77,15 @@ export const ModuleAccessModal: React.FC<{
   const changed = MODULE_CATALOG.filter((m) => levels[m.key] !== defaults[m.key]).length;
 
   const save = async () => {
+    if (deptMode === 'escolher' && deptList.length === 0) {
+      setError('Marque pelo menos um departamento, ou escolha "Nenhum" ou "Todos".');
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       await ModulePermissionService.save(user.id, user.role, levels);
+      if (showDepartments && deptChanged) await DepartmentAccessService.save(user.id, deptNext);
       const next: ModuleOverrides = {};
       for (const m of MODULE_CATALOG) if (levels[m.key] !== defaults[m.key]) next[m.key] = levels[m.key];
       onSaved(next);
@@ -114,6 +152,44 @@ export const ModuleAccessModal: React.FC<{
               );
             })}
           </div>
+          {showDepartments && (
+            <div className={`rounded-xl border p-4 space-y-3 ${deptChanged ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'}`}>
+              <div>
+                <span className="text-sm font-bold text-slate-800 flex items-center gap-1.5"><Building2 className="w-4 h-4 text-blue-600" /> Departamentos que vê</span>
+                <span className="block text-[11px] text-slate-500">Vale para Fornecedores & Contratos (com contratos, PDFs e senhas) e Assinaturas & Licenças. O nível de cada módulo continua valendo acima. Só muda por aqui: trocar o perfil ou o departamento no cadastro do funcionário não libera nada.</span>
+              </div>
+              {deptError ? (
+                <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-lg px-3 py-2 text-xs">{deptError}</div>
+              ) : deptLoaded === undefined ? (
+                <span className="text-xs text-slate-400">Carregando…</span>
+              ) : (
+                <>
+                  <div className="grid grid-cols-3 rounded-lg border border-slate-200 overflow-hidden text-[11px] font-semibold max-w-md">
+                    {(['nenhum', 'todos', 'escolher'] as DeptMode[]).map((m, i) => (
+                      <button key={m} type="button" onClick={() => (m === 'escolher' ? chooseDepartments() : setDeptMode(m))} className={`px-1 py-1.5 transition-colors ${deptMode === m ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'} ${i > 0 ? 'border-l border-slate-200' : ''}`}>
+                        {m === 'nenhum' ? 'Nenhum' : m === 'todos' ? 'Todos' : 'Escolher'}
+                      </button>
+                    ))}
+                  </div>
+                  {deptMode === 'nenhum' && <p className="text-xs text-slate-600">Não vê nenhum fornecedor nem assinatura, mesmo com o módulo liberado.</p>}
+                  {deptMode === 'todos' && <p className="text-xs font-semibold text-amber-800">Vê os itens de todos os departamentos, inclusive as senhas de fornecedores de todos (se tiver "Senhas de fornecedores" liberado).</p>}
+                  {deptMode === 'escolher' && (
+                    <div className="flex flex-wrap gap-2 items-center">
+                      {DEPARTMENTS.map((d) => {
+                        const on = deptList.includes(d);
+                        return (
+                          <label key={d} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer ${on ? 'border-blue-300 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
+                            <input type="checkbox" checked={on} onChange={() => setDeptList(on ? deptList.filter((x) => x !== d) : [...deptList, d])} className="w-3.5 h-3.5 rounded" />
+                            {d}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           <p className="text-[11px] text-slate-500 flex items-start gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             "Excluir" inclui ver e editar. Usuários, Logs e Configurações são sempre só do Admin. Dados pessoais dos funcionários (CPF, endereço, contato de emergência) seguem restritos ao perfil RH e ADM.
@@ -121,7 +197,7 @@ export const ModuleAccessModal: React.FC<{
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 p-4">
-          <span className="text-xs text-slate-500">{changed === 0 ? 'Segue exatamente o perfil.' : `${changed} módulo(s) diferente(s) do perfil.`}</span>
+          <span className="text-xs text-slate-500">{changed === 0 ? 'Segue exatamente o perfil.' : `${changed} módulo(s) diferente(s) do perfil.`}{deptChanged ? ' Departamentos alterados.' : ''}</span>
           <div className="flex gap-2">
             {changed > 0 && <button type="button" onClick={() => setLevels({ ...defaults })} className="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Voltar tudo ao perfil</button>}
             <button type="button" onClick={onClose} className="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold">Cancelar</button>
